@@ -31,6 +31,7 @@ async function load() {
     D.byId = new Map(D.questions.map(q => [q.id, q]));
     D.qrep = new Map();
     for (const [n, ids] of D.repeats) for (const i of ids) { if (!D.qrep.has(i)) D.qrep.set(i, []); D.qrep.get(i).push(n); }
+    D.cyears = new Map(D.con.map(([n, ids]) => [n, [...new Set(ids.map(i => +i.slice(1, 4)))].sort((a, b) => a-b)]));
   }
   if (!loaded) {
     const st = await api('bio/state');
@@ -114,7 +115,7 @@ const repeatQs = part => [...new Set(D.repeats.flatMap(([, ids]) => ids))].map(i
 const weekQs = w => { const wk = D.weeks.find(x => x.w===w); return wk ? wk.g.concat(wk.o).flatMap(byTopic) : []; };
 function reviewSet(cw, n) {
   const picked = new Set(), out = [];
-  const score = q => { const a = last.get(q.id); if (a && !a.correct) return 3; const rep = D.qrep.has(q.id); return rep ? (a ? 1.5 : 2) : (a ? 0.5 : 1); };
+  const score = q => { const a = last.get(q.id); if (a && !a.correct) return 3; const rep = D.qrep.has(q.id) || D.cyears.get(q.k).length>=6; return rep ? (a ? 1.5 : 2) : (a ? 0.5 : 1); };
   const take = (qs, k) => { for (const q of shuffle(qs).sort((a, b) => score(b)-score(a))) { if (out.length>=n || k<=0) break; if (!picked.has(q.id)) { picked.add(q.id); out.push(q); k--; } } };
   for (const [lag, k] of [[1,4],[2,3],[4,3],[8,2]]) if (cw-lag>=1) take(weekQs(cw-lag), k);
   const past = []; for (let w=1; w<cw && w<=13; w++) past.push(...weekQs(w));
@@ -132,11 +133,14 @@ let P = null, mode = 'topic', timer = 0;
 function renderDrill() {
   if (P) { $('csetup').hidden = true; $('cq').hidden = false; return; }
   $('csetup').hidden = false; $('cq').hidden = true;
-  put($('cmode'), ...[['topic','依單元'],['rep','重複題型'],['year','依年度'],['week','依週次'],['mock','整年模擬考'],['review','本週複習']].map(([k,n]) => btn(n, () => { mode = k; renderDrill(); }, 'chip'+(k===mode ? ' on' : ''))));
+  put($('cmode'), ...[['topic','依單元'],['con','依考點'],['rep','重複題型'],['year','依年度'],['week','依週次'],['mock','整年模擬考'],['review','本週複習']].map(([k,n]) => btn(n, () => { mode = k; renderDrill(); }, 'chip'+(k===mode ? ' on' : ''))));
   const sel = $('cpick'), was = sel.dataset.mode===mode ? sel.value : '';
   sel.dataset.mode = mode; sel.replaceChildren();
   if (mode==='topic') {
     for (const part of ['普化','有機']) sel.append(el('optgroup',{label:part}, ...D.topics.filter(t => t[1]===part).map(([c]) => new Option(T(c).name+'（'+byTopic(c).length+' 題）', c))));
+  } else if (mode==='con') {
+    for (const [lo, hi, lab] of [[8,99,'8 年以上都考'],[5,7,'考過 5–7 年'],[3,4,'考過 3–4 年'],[1,2,'考過 1–2 年']])
+      sel.append(el('optgroup',{label:lab}, ...D.con.filter(([n]) => { const k = D.cyears.get(n).length; return k>=lo && k<=hi; }).map(([n, ids]) => new Option(n+' · '+D.cyears.get(n).map(y => y-100).join('/')+'（'+ids.length+' 題）', n))));
   } else if (mode==='rep') {
     sel.append(new Option('普化全部重複題型（'+repeatQs('普化').length+' 題）', '*普化'));
     sel.append(new Option('有機全部重複題型（'+repeatQs('有機').length+' 題）', '*有機'));
@@ -153,13 +157,15 @@ function renderDrill() {
   $('copts').hidden = mode==='mock' || mode==='review';
   $('cnote').textContent = mode==='review' ? '從前幾週抽題，間隔逐漸拉長（上週、兩週前、四週前、八週前），優先抽答錯的題和重複題型。'
     : mode==='mock' ? '照題號作答，交卷後才對答案。110 年起四選一、答對 +2、答錯 −0.7；109 年以前五選一、不倒扣。沒有官方答案的年度，交卷後逐題自評。'
-    : mode==='rep' ? '同一種題型在不同年度重複出現的題目，依題型人工歸組。' : '';
+    : mode==='rep' ? '同一種題型在不同年度重複出現的題目，依題型人工歸組。'
+    : mode==='con' ? '依「考點」分組，後面數字是考過的年度。考過越多年的越要熟。' : '';
   $('cgo').textContent = mode==='mock' ? '開始模擬考' : '開始';
 }
 $('cgo').onclick = () => {
   const v = $('cpick').value;
   let list, title;
   if (mode==='topic') { list = byTopic(v); title = T(v).name; }
+  if (mode==='con') { list = D.con.find(c => c[0]===v)[1].map(i => D.byId.get(i)).sort((a, b) => b.y-a.y || a.n-b.n); title = v; }
   if (mode==='rep') { if (v[0]==='*') { list = repeatQs(v.slice(1)); title = v.slice(1)+'重複題型'; } else { list = D.repeats.find(r => r[0]===v)[1].map(i => D.byId.get(i)).sort((a, b) => b.y-a.y || a.n-b.n); title = v; } }
   if (mode==='week') { const w = D.weeks.find(x => String(x.w)===v); list = w.g.concat(w.o).flatMap(byTopic); title = '第 '+w.w+' 週'; }
   if (mode==='year' || mode==='mock') { list = D.questions.filter(q => String(q.y)===v); title = v+' 年'; }
@@ -219,7 +225,9 @@ function reveal(q, fb, verdict) {
   put(fb,
     verdict ? el('strong',{textContent:verdict}) : null,
     q.a ? el('div',{className:'ans', textContent:'正解：'+q.a}) : null,
-    el('div',{className:'muted', textContent:T(q.c).part+' › '+T(q.c).name}),
+    el('div',{}, el('span',{className:'lb', textContent:'考點　'}), q.k),
+    el('div',{className:'muted', textContent:T(q.c).part+' › '+T(q.c).name+' · '+q.s.replace('・否定','（否定題）')}),
+    el('div',{className:'recyc', textContent:'這個考點考過：'+D.cyears.get(q.k).join('、')+' 年'}),
     ...(D.qrep.get(q.id) || []).map(n => el('div',{className:'recyc', textContent:'重複題型「'+n+'」'})),
     btn(P.i+1<P.list.length ? '下一題' : '看結果', next, 'wide'));
 }
@@ -321,13 +329,42 @@ function renderRule() {
     return el('div',{className:'wq'}, el('span',{}, el('strong',{textContent:n}), el('small',{className:'muted', textContent:'  '+[...new Set(qs.map(q => q.y))].sort().join('、')+(done.length ? ' · 已做 '+done.length+'/'+qs.length+'，對 '+ok : '')})), btn('刷 '+qs.length+' 題', () => startPractice(qs.sort((a, b) => b.y-a.y || a.n-b.n), n), 'secondary')); };
   const mineT = el('table',{className:'heat'}, el('tr',{}, el('th',{textContent:'單元'}), el('th',{textContent:'已做'}), el('th',{textContent:'答對率'})),
     ...D.topics.map(([c, p]) => { const n = T(c).name, all = byTopic(c), qs = all.filter(q => last.has(q.id)), ok = qs.filter(q => last.get(q.id).correct).length; return el('tr',{}, el('td',{textContent:p+' · '+n}), el('td',{textContent:qs.length+' / '+all.length}), el('td',{textContent:qs.length ? Math.round(ok/qs.length*100)+'%' : '—'})); }));
+  // 考點回收
+  const seen = (q, lo) => D.cyears.get(q.k).some(y => y<q.y && y>=lo);
+  const rec = el('table',{className:'heat'}, el('tr',{}, el('th',{textContent:'年'}), el('th',{textContent:'考過的考點'}), el('th',{textContent:'前 3 年內考過'}), el('th',{textContent:'普化'}), el('th',{textContent:'有機'})));
+  for (let y=115; y>=106; y--) { const Y = D.questions.filter(q => q.y===y), g = Y.filter(q => q.c[0]==='G'), o = Y.filter(q => q.c[0]==='O');
+    rec.append(el('tr',{}, el('th',{textContent:String(y)}), el('td',{textContent:Y.filter(q => seen(q, 0)).length+' / 50'}), el('td',{textContent:String(Y.filter(q => seen(q, y-3)).length)}), el('td',{textContent:g.filter(q => seen(q, 0)).length+' / '+g.length}), el('td',{textContent:o.filter(q => seen(q, 0)).length+' / '+o.length}))); }
+  const gaps = {}; for (const ys of D.cyears.values()) for (let i=1; i<ys.length; i++) { const g = Math.min(ys[i]-ys[i-1], 5); gaps[g] = (gaps[g] || 0)+1; }
+  const conRow = ([n, ids]) => { const qs = ids.map(i => D.byId.get(i)), done = qs.filter(q => last.has(q.id)), ok = done.filter(q => last.get(q.id).correct).length;
+    return el('div',{className:'wq'}, el('span',{}, el('strong',{textContent:n}), el('small',{className:'muted', textContent:'  '+D.cyears.get(n).map(y => y-100).join('/')+(done.length ? ' · 已做 '+done.length+'/'+qs.length+'，對 '+ok : '')})), btn('刷 '+qs.length+' 題', () => startPractice(qs.sort((a, b) => b.y-a.y || a.n-b.n), n), 'secondary')); };
+  const many = D.con.filter(([n]) => D.cyears.get(n).length>=6);
+  const quiet = D.con.filter(([n]) => { const ys = D.cyears.get(n); return ys.length>=3 && Math.max(...ys)<=111; });
+  const fresh = D.con.filter(([n]) => Math.min(...D.cyears.get(n))>=113);
+  // 題型
+  const ST = ['計算','概念判斷','比較排序','反應／產物','光譜','計數'];
+  const sty = el('table',{className:'heat'}, el('tr',{}, el('th',{textContent:'年'}), ...ST.map(x => el('th',{textContent:x})), el('th',{textContent:'否定題'}), el('th',{textContent:'普化計算'})));
+  for (let y=115; y>=104; y--) { const Y = D.questions.filter(q => q.y===y);
+    sty.append(el('tr',{}, el('th',{textContent:String(y)}), ...ST.map(x => el('td',{textContent:String(Y.filter(q => q.s.split('・')[0]===x).length)})), el('td',{textContent:String(Y.filter(q => q.s.includes('否定')).length)}), el('td',{textContent:Y.filter(q => q.c[0]==='G' && q.s.startsWith('計算')).length+' / '+Y.filter(q => q.c[0]==='G').length}))); }
   put($('crule'),
+    el('h3',{textContent:'考點回收'}),
+    el('p',{textContent:'把 104–115 年 600 題依具體考點歸成 '+D.con.length+' 組。從 110 年起，每年有 46–49 題考的是以前考過的考點，其中 38–42 題在前 3 年內就考過。'}),
+    rec,
+    el('p',{className:'muted', textContent:'同一考點兩次出現的間隔：隔 1 年 '+gaps[1]+' 次、2 年 '+gaps[2]+' 次、3 年 '+gaps[3]+' 次、4 年 '+gaps[4]+' 次、5 年以上 '+gaps[5]+' 次。大部分考點幾乎每年都考，所以前 3 年的題目最值得寫熟。'}),
+    el('div',{className:'ans', textContent:'考點分得比較粗（例如「VSEPR 形狀、鍵角、混成」算一組），回收率因此偏高。它說明的是範圍很固定，不代表會出原題。'}),
+    el('h3',{textContent:'考過 6 年以上的考點（'+many.length+' 個）'}), ...many.map(conRow),
+    el('h3',{textContent:'以前常考、112 年後沒再出現'}),
+    el('p',{className:'muted', textContent:'這些考點近 4 年都沒出，可能退燒，也可能回鍋。生物也看過隔 4–5 年再考的例子，不要整個放掉。'}), ...quiet.map(conRow),
+    el('h3',{textContent:'113–115 年才出現的考點'}), ...fresh.map(conRow),
+    el('h3',{textContent:'題型變化'}),
+    el('p',{textContent:'105 年有 22 題是「何者有誤」這類否定題，110 年起每年最多 3 題。普化計算題在 111 年最多（25 題普化有 18 題），114、115 年降到 6、7 題，改成概念判斷為主。「反應／產物」題每年 6–24 題，是有機的主力。'}),
+    el('div',{className:'scroll'}, sty),
+    el('p',{className:'muted', textContent:'題型是依題幹用詞自動判斷，邊界不精確，看趨勢就好。'}),
     el('h3',{textContent:'普化與有機'}),
     el('p',{textContent:'104–115 年共 600 題，普化 287 題、有機 313 題，大致各半。107 年（有機 35 題）和 115 年（有機 31 題）偏有機。112 年起試卷都是有機排在前面，114、115 年前 25 題幾乎全是有機。'}),
     split,
     el('h3',{textContent:'各單元平均題數（104–115）'}),
     el('p',{className:'muted', textContent:'單元對照兩本書的目錄。綠底是 113–115 年平均比 12 年平均多 1 題以上的單元。普化以 U4 化學鍵 II 與分子間作用力最多（平均 4.7 題），有機以 Ch8 芳香族最多（平均 3.1 題）。'}), avgT,
-    el('h3',{textContent:'重複題型'}),
+    el('h3',{textContent:'幾乎原題重出的題組'}),
     el('p',{textContent:'同一種題型常隔幾年再考，有時幾乎原題重出，例如 108-20 和 110-31 是同一題熔點計算，112-45 和 115-45 都考 NH3 沸點反常。'}),
     ...D.repeats.map(repRow),
     el('h3',{textContent:'各年各主題題數'}), el('div',{className:'scroll'}, heat),
