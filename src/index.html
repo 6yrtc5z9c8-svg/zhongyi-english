@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f1e8"><title>後中醫</title>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon.png"><link rel="icon" href="/icon.png"><link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script><script type="module" src="/bio.js"></script></head>
+<body><main>
+<header><div><p class="eyebrow" id="eyebrow">中國醫優先 · 英文備考</p><h1>後中醫</h1></div></header>
+<section id="login"><h2>連結你的學習進度</h2><form id="auth">
+<label for="key">學習金鑰</label><input id="key" type="password" required autocomplete="current-password"><button>登入</button></form></section>
+<div id="study" hidden>
+<nav id="subj"><button data-s="en" class="on">英文</button><button data-s="bio">生物</button></nav>
+<nav id="tabs"><button data-tab="today" class="on">今日</button><button data-tab="read">文章</button><button data-tab="list">單字表</button><button data-tab="quiz">考單字</button><button data-tab="set">設定</button></nav>
+<section id="tab-today"><h2>今日</h2><div id="today"></div></section>
+<section id="tab-read" hidden><h2>文章</h2>
+<label for="passage">選一篇文章</label>
+<select id="passage"></select>
+<div class="actions two"><button id="readAll">讀全文</button><button class="secondary" id="reviewThis">複習這篇的字</button></div>
+<article id="reader" hidden></article>
+</section>
+<section id="tab-list" hidden><h2>單字表</h2>
+<div id="listCats"></div>
+<input id="search" type="search" placeholder="搜尋英文或中文" aria-label="搜尋">
+<p class="muted" id="listCount"></p>
+<div id="list"></div>
+<button class="secondary wide" id="more" hidden>顯示更多</button>
+</section>
+<section id="tab-quiz" hidden><h2>考單字</h2>
+<div class="stats"><div><strong id="dueCount">–</strong>今日到期</div><div><strong id="readingExam">–</strong>複習範圍</div><div><strong id="wrongCount">–</strong>答錯待加強</div></div>
+<label for="scope">練習範圍</label>
+<select id="scope"></select>
+<p class="muted" id="scopeNote"></p>
+<button class="wide" id="start">開始</button>
+<article id="reading" hidden>
+<p class="eyebrow" id="where"></p>
+<div class="context" lang="en"><p class="muted" id="before"></p><p id="target"></p><p class="muted" id="after"></p></div>
+<p class="prompt" id="prompt"></p><p class="muted" id="note"></p>
+<div class="options" id="readingOptions"></div>
+<p class="feedback" id="readingFeedback" aria-live="polite"></p>
+<button class="wide" id="next" hidden>下一題</button>
+</article>
+<article id="question" hidden><p class="eyebrow" id="qwhere"></p><p id="sentence" lang="en"></p><div class="options" id="options"></div><p class="feedback" id="feedback" aria-live="polite"></p>
+<button class="wide" id="qnext" hidden>下一題</button></article>
+</section>
+<section id="tab-set" hidden><h2>設定</h2>
+<p class="muted" id="passageList"></p><p class="muted" id="bankInfo"></p>
+<p><strong>閱讀檔 (.docx)</strong>：逐句精讀的 Word 檔。內容更新後重新匯入即可，已有的篇章會更新，作答紀錄保留。</p>
+<input id="docx" type="file" accept=".docx"><button class="secondary" id="importDocx">匯入閱讀檔</button>
+<p><strong>字庫 (.xlsx)</strong>：支援含「詞目／中文／優先級」的工作表，以及「近義辨析」表。</p>
+<input id="file" type="file" accept=".xlsx"><button class="secondary" id="import">匯入 Excel</button>
+<p><strong>內建補充資料</strong>：片語・轉折詞・搭配詞、歷屆閱讀字、AWL 學術字彙表、補充閱讀文章 R1–R4。已匯入過再按一次也沒關係。</p>
+<button class="secondary" id="importExtra">匯入內建補充資料</button>
+<h3>朗讀</h3>
+<p class="muted">預設用 Cloudflare 語音（自然，但會用到 AI 額度；同一段只會產生一次）。額度用完會自動改用瀏覽器內建語音。</p>
+<p><select id="ttsEngine"><option value="cf">Cloudflare 語音</option><option value="browser">瀏覽器內建語音（免費）</option></select>
+<select id="ttsVoice"><option value="thalia">Thalia（女）</option><option value="luna">Luna（女）</option><option value="athena">Athena（女）</option><option value="apollo">Apollo（男）</option><option value="orion">Orion（男）</option><option value="draco">Draco（男）</option></select>
+<select id="ttsRate"><option value="0.85">慢</option><option value="1">正常</option><option value="1.15">快</option></select>
+<button class="secondary" id="ttsTest">試聽</button></p>
+<h3>答錯待加強</h3><p id="wrongWords"></p>
+<p class="muted">閱讀複習：每個字分三階，先選中文意思，答對後改成原句填空，再答對換成新句子填空。間隔依 1、3、7、14、30 天拉長，答錯回到第一階。分類加練是 AI 依該字現編的克漏字。</p>
+<button class="secondary" id="logout">登出</button>
+</section>
+<div id="bio" hidden>
+<nav id="btabs"><button data-b="plan" class="on">計畫</button><button data-b="drill">刷題</button><button data-b="wrong">錯題</button><button data-b="rule">規律</button></nav>
+<section id="b-plan"><h2>讀書計畫</h2><div id="bplanHead"></div><div id="bweeks"></div></section>
+<section id="b-drill" hidden><h2>歷屆刷題</h2>
+<div id="bsetup"><div class="chips" id="bmode"></div><label for="bpick">範圍</label><select id="bpick"></select>
+<div id="bopts"><label class="chk"><input type="checkbox" id="bfresh">只出沒做過的</label><label class="chk"><input type="checkbox" id="bshuffle">打亂順序</label><label class="chk" id="bsmuL"><input type="checkbox" id="bsmu">加入私醫聯招同子題</label></div>
+<p class="muted" id="bnote"></p><button class="wide" id="bgo">開始</button>
+<p class="muted">中國醫 104–115 年共 600 題：104、109–115 年有官方答案（含釋疑更正），105–108 年作答後自評。另有私醫聯招 109–114 年 300 題可加練。</p></div>
+<article id="bq" hidden></article></section>
+<section id="b-wrong" hidden><h2>錯題本</h2><div id="bwrong"></div></section>
+<section id="b-rule" hidden><h2>命題規律</h2><div id="brule"></div></section>
+</div>
+</div><p id="status" role="status"></p></main></body></html>
