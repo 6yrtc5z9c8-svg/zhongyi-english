@@ -41,7 +41,7 @@ async function load() {
   }
 }
 const grade = (q, L) => !q.a ? null : q.a==='*' ? true : (!!L && q.a.includes(L));
-const ansText = a => a==='*' ? '送分（全部給分）' : a;
+const ansText = a => a==='*' ? '送分（全部給分）' : a.split('').join(' 或 ');
 
 /* ---------- 切換 ---------- */
 let ctab = 'plan';
