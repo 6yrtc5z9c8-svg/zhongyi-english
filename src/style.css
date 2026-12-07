@@ -140,3 +140,7 @@ button.tts{padding:2px 8px;font-size:14px;min-height:0;margin:0 4px;vertical-ali
 #ctabs{grid-template-columns:repeat(5,1fr)}
 .chips button.chip{background:#214e3d;color:#fff}.chips button.secondary.chip{background:#fffdf7;color:#214e3d}#cnr select{margin-top:8px}
 .nrimg .cimg{max-height:none}.nrimg.zoom .cimg{width:auto}
+.guide{margin:8px 0 10px;padding:10px 12px;background:#f6efdc;border-left:3px solid #9A6E28;border-radius:8px;font-size:15px;line-height:1.7}
+.unote{margin:4px 0 0;font-size:14px;color:#4a5547;line-height:1.6;grid-column:1/-1}
+.alsobox{margin:12px 0 6px;padding:10px 12px;background:#eef1e6;border-radius:10px}.alsobox>strong{display:block;margin-bottom:4px;color:#214e3d}
+.alsobox button.also{display:block;width:100%;text-align:left;margin:6px 0 0;padding:8px 12px;font-size:14px}

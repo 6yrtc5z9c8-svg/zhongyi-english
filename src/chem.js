@@ -92,7 +92,20 @@ function renderPlanHead() {
   put($('cplanHead'), el('div',{className:'stats'},
     el('div',{}, el('strong',{textContent:rd+'/'+all.length}), '單元讀完'),
     el('div',{}, el('strong',{textContent:dn+'/'+all.length}), '單元寫完'),
-    el('div',{}, el('strong',{textContent:done.length+'/'+D.questions.length}), '歷屆已做')));
+    el('div',{}, el('strong',{textContent:done.length+'/'+D.questions.length}), '歷屆已做')),
+    el('p',{className:'guide', textContent:D.guide.intro}));
+}
+function themeQs(v) { const [k, i] = v.split('|'), t = D.themes.find(x => x[0]===k); return {list:(i==='*' ? t[3].flatMap(g => g[1]) : t[3][+i][1]).map(id => D.byId.get(id)).sort((a, b) => b.y-a.y || a.n-b.n), title:i==='*' ? t[1] : t[3][+i][0]}; }
+function alsoBtn([label, kind, arg]) {
+  let qs = null, title = label, go;
+  if (kind==='theme') ({list:qs, title} = themeQs(arg));
+  if (kind==='con') qs = D.con.find(c => c[0]===arg)[1].map(i => D.byId.get(i)).sort((a, b) => b.y-a.y || a.n-b.n);
+  if (kind==='qs') qs = arg.map(i => D.byId.get(i));
+  if (qs) go = () => startPractice(qs, title);
+  if (kind==='nr') go = () => openNR(arg);
+  if (kind==='tab') go = () => cshow(arg);
+  const extra = qs ? '　'+qs.filter(q => last.has(q.id)).length+'/'+qs.length : kind==='nr' ? '　卡片' : '';
+  return btn(label+extra, go, 'secondary also');
 }
 function renderPlan() {
   renderPlanHead();
@@ -103,10 +116,14 @@ function renderPlan() {
     const codes = w.g.concat(w.o);
     const allDone = codes.length && codes.every(c => { const p = prog.get(PK(c)); return p?.rd && p?.done; });
     d.append(el('summary',{}, el('strong',{textContent:'第 '+w.w+' 週 · '+w.title}), el('small',{className:'muted', textContent:'  '+w.from+'–'+w.to+(w.w===cw ? ' · 本週' : '')+(allDone ? ' · ✓' : '')})));
+    const G = D.guide.weeks[w.w] || {unit:{}, also:[]};
+    if (G.why) d.append(el('div',{className:'guide'}, el('strong',{textContent:'為什麼這樣排　'}), G.why));
+    const unitRow = c => { const r = topicRow(c); if (G.unit[c]) r.append(el('p',{className:'unote', textContent:G.unit[c]})); return r; };
     if (w.gr!=='—') d.append(el('p',{className:'bread', textContent:'普化：'+w.gr}));
-    for (const c of w.g) d.append(topicRow(c));
+    for (const c of w.g) d.append(unitRow(c));
     if (w.or!=='—') d.append(el('p',{className:'bread', textContent:'有機：'+w.or}));
-    for (const c of w.o) d.append(topicRow(c));
+    for (const c of w.o) d.append(unitRow(c));
+    if (G.also.length || G.note) d.append(el('div',{className:'alsobox'}, el('strong',{textContent:'順便做'}), G.note ? el('p',{className:'muted', textContent:G.note}) : null, ...G.also.map(alsoBtn)));
     if (!w.g.length && !w.mock.length && w.w<=13) d.append(btn('普化重複題型（'+repeatQs('普化').length+' 題）', () => startPractice(repeatQs('普化'), '普化重複題型'), 'wide secondary'));
     for (const y of w.mock) d.append(btn(y+' 年限時模擬'+(D.answered.includes(y) ? '' : '（無官方答案，交卷後自評）'), () => startPractice(D.questions.filter(q => q.y===y), y+' 年模擬考', 'mock'), 'wide'+(D.answered.includes(y) ? '' : ' secondary')));
     if (w.w===cw && cw>=2) d.append(btn('本週複習：從前幾週抽 12 題', () => startReview(12), 'wide secondary'));
@@ -175,7 +192,7 @@ $('cgo').onclick = () => {
   let list, title;
   if (mode==='topic') { list = byTopic(v); title = T(v).name; }
   if (mode==='con') { list = D.con.find(c => c[0]===v)[1].map(i => D.byId.get(i)).sort((a, b) => b.y-a.y || a.n-b.n); title = v; }
-  if (mode==='theme') { const [k, i] = v.split('|'), t = D.themes.find(x => x[0]===k); list = (i==='*' ? t[3].flatMap(g => g[1]) : t[3][+i][1]).map(id => D.byId.get(id)).sort((a, b) => b.y-a.y || a.n-b.n); title = i==='*' ? t[1] : t[3][+i][0]; }
+  if (mode==='theme') ({list, title} = themeQs(v));
   if (mode==='rep') { if (v[0]==='*') { list = repeatQs(v.slice(1)); title = v.slice(1)+'重複題型'; } else { list = D.repeats.find(r => r[0]===v)[1].map(i => D.byId.get(i)).sort((a, b) => b.y-a.y || a.n-b.n); title = v; } }
   if (mode==='week') { const w = D.weeks.find(x => String(x.w)===v); list = w.g.concat(w.o).flatMap(byTopic); title = '第 '+w.w+' 週'; }
   if (mode==='year' || mode==='mock') { list = D.questions.filter(q => String(q.y)===v); title = v+' 年'; }
