@@ -328,7 +328,9 @@ async function markNR(r, ok) {
   try { await api('bio/progress', p); prog.set(r.k, p); } catch (e) { say(e.message); }
 }
 function nrBack(r) {
-  return el('div',{className:'nrback'},
+  const box = el('div',{className:'cimgbox nrimg'}, el('img',{className:'cimg', src:'/nr/'+r.n+'.svg', alt:r.name+' 反應式', loading:'lazy'}));
+  box.onclick = () => box.classList.toggle('zoom');
+  return el('div',{className:'nrback'}, box,
     el('p',{}, el('strong',{textContent:'試劑／條件　'}), r.how),
     el('p',{}, el('strong',{textContent:'在做什麼　'}), r.what),
     r.cnt ? el('div',{}, el('strong',{textContent:'考過　'}), ...r.ex.map(([i, o]) => btn(i+(o ? ' ('+o+')' : ''), () => startPractice([nrQ(i)], nrShort(r)+' · '+i), 'secondary chip'))) : el('p',{className:'muted', textContent:'104–115 年中國醫還沒考過'}),
