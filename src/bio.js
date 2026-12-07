@@ -50,15 +50,18 @@ function setSubject(s) {
   const en = s==='en';
   $('tabs').hidden = !en;
   if (!en) for (const t of EN_TABS) $('tab-'+t).hidden = true;
-  $('bio').hidden = en;
-  $('eyebrow').textContent = en ? '中國醫優先 · 英文備考' : '中國醫優先 · 生物備考';
+  $('bio').hidden = s!=='bio';
+  $('chem').hidden = s!=='chem';
+  $('eyebrow').textContent = '中國醫優先 · '+({en:'英文', bio:'生物', chem:'化學'}[s] || '英文')+'備考';
   if (en) document.querySelector('#tabs .on')?.click();
-  else bshow(btab);
+  else if (s==='bio') bshow(btab);
+  window.dispatchEvent(new CustomEvent('subject', {detail:s}));
 }
 $('subj').onclick = e => { const b = e.target.closest('button'); if (b) setSubject(b.dataset.s); };
 $('btabs').onclick = e => { const b = e.target.closest('button'); if (b) bshow(b.dataset.b); };
 new MutationObserver(() => {
-  if (!$('study').hidden && (localStorage.getItem('subject')==='bio') && subject!=='bio') setSubject('bio');
+  const saved = localStorage.getItem('subject');
+  if (!$('study').hidden && (saved==='bio' || saved==='chem') && subject!==saved) setSubject(saved);
 }).observe($('study'), {attributes:true, attributeFilter:['hidden']});
 
 async function bshow(t) {

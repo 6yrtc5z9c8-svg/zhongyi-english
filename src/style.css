@@ -74,8 +74,8 @@ main{overflow-x:clip}.nwr>*{min-width:0}.nwm,.nwr b{overflow-wrap:anywhere}
 .nwr>button{grid-column:3}.nwr>b{grid-column:1}.nwr>.nwm{grid-column:2}
 html{touch-action:manipulation}button,a,input,select,summary,.nwr,.rs{touch-action:manipulation}
 /* ---- 生物 ---- */
-#subj{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0 0 6px;border:1px solid #214e3d;border-radius:11px;overflow:hidden}#subj button{margin:0;border:0;border-radius:0;padding:9px;background:#fffdf7;color:#214e3d;font-weight:700;letter-spacing:.1em}#subj button.on{background:#214e3d;color:#fff}
-#btabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#f5f1e8;padding:8px 0}#btabs button{margin:0;padding:10px 4px;background:#fffdf7;color:#214e3d}#btabs button.on{background:#9A6E28;border-color:#9A6E28;color:#fff}
+#subj{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0 0 6px;border:1px solid #214e3d;border-radius:11px;overflow:hidden}#subj button{margin:0;border:0;border-radius:0;padding:9px;background:#fffdf7;color:#214e3d;font-weight:700;letter-spacing:.1em}#subj button.on{background:#214e3d;color:#fff}
+#btabs,#ctabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#f5f1e8;padding:8px 0}#btabs button,#ctabs button{margin:0;padding:10px 4px;background:#fffdf7;color:#214e3d}#btabs button.on,#ctabs button.on{background:#9A6E28;border-color:#9A6E28;color:#fff}
 .week summary{cursor:pointer}.week.now{border-color:#9A6E28;box-shadow:0 0 0 2px #efe2b8}.bread{margin:8px 0 4px;font-size:15px}
 .bsub{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px;padding:8px 0;border-top:1px solid #eee8d8}.bsub.ok strong{color:#214e3d}.bsub.ok strong::after{content:" ✓"}
 .chks{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px}.chk{display:inline-flex;align-items:center;gap:4px;margin:0 8px 0 0;font-size:15px}.chk input{margin:0;width:18px;height:18px;accent-color:#214e3d}
@@ -130,3 +130,5 @@ button.tts{padding:2px 8px;font-size:14px;min-height:0;margin:0 4px;vertical-ali
 
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#214e3d;color:#fff;padding:10px 18px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.2);font-size:16px;transition:opacity .5s;max-width:90vw;text-align:center}
 .toast.out{opacity:0}
+
+.cimgbox{margin:10px 0 14px;padding:8px;background:#fff;border:1px solid #e6e0cc;border-radius:10px;overflow-x:auto;cursor:zoom-in}.cimg{display:block;width:100%;height:auto}.cimgbox.zoom{cursor:zoom-out}.cimgbox.zoom .cimg{width:auto;max-width:none}

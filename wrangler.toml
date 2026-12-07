@@ -5,6 +5,10 @@ compatibility_date = "2026-12-02"
 workers_dev = true
 keep_vars = true
 
+[assets]
+# 化學歷屆試題的題目圖（public/chem/*.png）
+directory = "./public"
+
 [build]
 command = "node build.mjs"
 

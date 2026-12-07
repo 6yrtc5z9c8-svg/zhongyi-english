@@ -3,13 +3,13 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f5f1e8"><title>後中醫</title>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon.png"><link rel="icon" href="/icon.png"><link rel="stylesheet" href="/style.css">
-<script type="module" src="/app.js"></script><script type="module" src="/bio.js"></script></head>
+<script type="module" src="/app.js"></script><script type="module" src="/bio.js"></script><script type="module" src="/chem.js"></script></head>
 <body><main>
 <header><div><p class="eyebrow" id="eyebrow">中國醫優先 · 英文備考</p><h1>後中醫</h1></div></header>
 <section id="login"><h2>連結你的學習進度</h2><form id="auth">
 <label for="key">學習金鑰</label><input id="key" type="password" required autocomplete="current-password"><button>登入</button></form></section>
 <div id="study" hidden>
-<nav id="subj"><button data-s="en" class="on">英文</button><button data-s="bio">生物</button></nav>
+<nav id="subj"><button data-s="en" class="on">英文</button><button data-s="bio">生物</button><button data-s="chem">化學</button></nav>
 <nav id="tabs"><button data-tab="today" class="on">今日</button><button data-tab="read">文章</button><button data-tab="list">單字表</button><button data-tab="quiz">考單字</button><button data-tab="set">設定</button></nav>
 <section id="tab-today"><h2>今日</h2><div id="today"></div></section>
 <section id="tab-read" hidden><h2>文章</h2>
@@ -71,5 +71,17 @@
 <article id="bq" hidden></article></section>
 <section id="b-wrong" hidden><h2>錯題本</h2><div id="bwrong"></div></section>
 <section id="b-rule" hidden><h2>命題規律</h2><div id="brule"></div></section>
+</div>
+<div id="chem" hidden>
+<nav id="ctabs"><button data-c="plan" class="on">計畫</button><button data-c="drill">刷題</button><button data-c="wrong">錯題</button><button data-c="rule">規律</button></nav>
+<section id="c-plan"><h2>化學讀書計畫</h2><p class="muted">普化對照《115 歷屆（102~111）普化中文試題》單元，有機對照《105~113 年度中醫有機試題詳解》章次。</p><div id="cplanHead"></div><div id="cweeks"></div></section>
+<section id="c-drill" hidden><h2>化學歷屆刷題</h2>
+<div id="csetup"><div class="chips" id="cmode"></div><label for="cpick">範圍</label><select id="cpick"></select>
+<div id="copts"><label class="chk"><input type="checkbox" id="cfresh">只出沒做過的</label><label class="chk"><input type="checkbox" id="cshuffle">打亂順序</label></div>
+<p class="muted" id="cnote"></p><button class="wide" id="cgo">開始</button>
+<p class="muted">中國醫 104–115 年共 600 題，題目以試卷原圖顯示。105、106、109、110、111 年有官方答案，其他年度作答後對照詳解自評。</p></div>
+<article id="cq" hidden></article></section>
+<section id="c-wrong" hidden><h2>化學錯題本</h2><div id="cwrong"></div></section>
+<section id="c-rule" hidden><h2>化學命題規律</h2><div id="crule"></div></section>
 </div>
 </div><p id="status" role="status"></p></main></body></html>

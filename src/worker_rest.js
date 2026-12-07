@@ -549,7 +549,7 @@ return json({ok:true});
 }
 if (request.method === 'POST' && url.pathname === '/api/bio/answer') {
 const {items, mode} = await request.json();
-if (!Array.isArray(items) || !items.length || items.length>60 || !['practice','mock'].includes(mode) || items.some(r => typeof r?.qid!=='string' || !/^P?1\d{2}-\d{1,2}$/.test(r.qid) || typeof r.choice!=='string' || !/^[A-E]?$/.test(r.choice) || ![0,1].includes(r.correct))) return json({error:'作答格式有誤'},400);
+if (!Array.isArray(items) || !items.length || items.length>60 || !['practice','mock'].includes(mode) || items.some(r => typeof r?.qid!=='string' || !/^[PC]?1\d{2}-\d{1,2}$/.test(r.qid) || typeof r.choice!=='string' || !/^[A-E]?$/.test(r.choice) || ![0,1].includes(r.correct))) return json({error:'作答格式有誤'},400);
 const now = Date.now();
 await db.batch(items.map(r => db.prepare('INSERT INTO bio_attempts(qid, choice, correct, mode, at) VALUES(?,?,?,?,?)').bind(r.qid, r.choice, r.correct, mode, now)));
 return json({ok:true});

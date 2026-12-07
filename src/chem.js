@@ -1,0 +1,336 @@
+const $ = id => document.getElementById(id);
+const el = (tag, props={}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k!==null && k!==undefined && k!==false)); return n; };
+const key = () => sessionStorage.getItem('studyKey') || localStorage.getItem('studyKey') || '';
+async function api(path, body) {
+  const response = await fetch('/api/'+path, {
+    method: body===undefined?'GET':'POST',
+    headers: {Authorization:'Bearer '+key(),'Content-Type':'application/json'},
+    body: body===undefined?undefined:JSON.stringify(body)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error);
+  return result;
+}
+const put = (node, ...kids) => node.replaceChildren(...kids.filter(k => k!==null && k!==undefined && k!==false));
+const say = t => { $('status').textContent = t || ''; };
+const btn = (text, fn, cls='') => { const b = el('button',{textContent:text, className:cls}); b.onclick = fn; return b; };
+const shuffle = a => { a = [...a]; for (let i=a.length-1;i>0;i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+const pad = n => String(n).padStart(2, '0');
+const img = q => '/chem/'+q.y+'-'+pad(q.n)+'.png';
+
+/* ---------- 資料（進度與作答沿用生物的雲端表，代號加 chem| 與 C 前綴） ---------- */
+let D = null, prog = new Map(), last = new Map(), loaded = false;
+const PK = c => 'chem|'+c;
+const T = c => D.tmap.get(c);
+const byTopic = c => D.questions.filter(q => q.c===c);
+const yname = q => q.y+' 年第 '+q.n+' 題';
+async function load() {
+  if (!D) {
+    D = await (await fetch('/chem-data.json')).json();
+    D.tmap = new Map(D.topics.map(([c, part, name, book]) => [c, {c, part, name, book}]));
+    D.byId = new Map(D.questions.map(q => [q.id, q]));
+    D.qrep = new Map();
+    for (const [n, ids] of D.repeats) for (const i of ids) { if (!D.qrep.has(i)) D.qrep.set(i, []); D.qrep.get(i).push(n); }
+  }
+  if (!loaded) {
+    const st = await api('bio/state');
+    prog = new Map(st.progress.filter(p => p.sub.startsWith('chem|')).map(p => [p.sub, p]));
+    last = new Map(st.last.filter(a => a.qid[0]==='C').map(a => [a.qid, a]));
+    loaded = true;
+  }
+}
+const grade = (q, L) => q.a ? (!!L && q.a.includes(L)) : null;
+
+/* ---------- 切換 ---------- */
+let ctab = 'plan';
+window.addEventListener('subject', e => { if (e.detail==='chem') cshow(ctab); });
+$('ctabs').onclick = e => { const b = e.target.closest('button'); if (b) cshow(b.dataset.c); };
+async function cshow(t) {
+  ctab = t;
+  for (const b of $('ctabs').children) b.classList.toggle('on', b.dataset.c===t);
+  for (const x of ['plan','drill','wrong','rule']) $('c-'+x).hidden = x!==t;
+  try {
+    say('載入中…'); await load(); say('');
+    if (t==='plan') renderPlan();
+    if (t==='drill') renderDrill();
+    if (t==='wrong') renderWrong();
+    if (t==='rule') renderRule();
+  } catch (error) { say(error.message); }
+}
+
+/* ---------- 計畫 ---------- */
+function weekRange(w) {
+  const yr = m => m>=7 ? 2026 : 2027;
+  const [m1,d1] = w.from.split('/').map(Number), [m2,d2] = w.to.split('/').map(Number);
+  return [new Date(yr(m1), m1-1, d1), new Date(yr(m2), m2-1, d2, 23, 59, 59)];
+}
+const currentWeek = () => (D.weeks.find(w => weekRange(w)[1] >= new Date()) || D.weeks[D.weeks.length-1]).w;
+async function saveProg(c, field, value, input) {
+  const k = PK(c), p = {...(prog.get(k) || {sub:k, rd:0, done:0})};
+  p[field] = value ? 1 : 0;
+  try { await api('bio/progress', {sub:k, rd:p.rd, done:p.done}); prog.set(k, p); renderPlanHead(); input.closest('.bsub')?.classList.toggle('ok', !!(p.rd && p.done)); }
+  catch (error) { input.checked = !value; say(error.message); }
+}
+function topicRow(c) {
+  const t = T(c), p = prog.get(PK(c)) || {rd:0, done:0}, qs = byTopic(c);
+  const at = qs.filter(q => last.has(q.id)), ok = at.filter(q => last.get(q.id).correct);
+  const cb = (label, field) => { const i = el('input',{type:'checkbox', checked:!!p[field]}); i.onchange = () => saveProg(c, field, i.checked, i); return el('label',{className:'chk'}, i, label); };
+  return el('div',{className:'bsub'+(p.rd && p.done ? ' ok' : '')},
+    el('div',{}, el('strong',{textContent:t.name}), el('small',{className:'muted', textContent:' '+t.part+' · '+t.book+' · 歷屆 '+qs.length+' 題 · 已做 '+at.length+(at.length ? '（對 '+ok.length+'）' : '')})),
+    el('div',{className:'chks'}, cb('讀完','rd'), cb('寫完','done'), btn('刷題', () => startPractice(qs, t.name), 'secondary')));
+}
+function renderPlanHead() {
+  const all = D.weeks.flatMap(w => w.g.concat(w.o));
+  const rd = all.filter(c => prog.get(PK(c))?.rd).length, dn = all.filter(c => prog.get(PK(c))?.done).length;
+  const done = D.questions.filter(q => last.has(q.id));
+  put($('cplanHead'), el('div',{className:'stats'},
+    el('div',{}, el('strong',{textContent:rd+'/'+all.length}), '主題讀完'),
+    el('div',{}, el('strong',{textContent:dn+'/'+all.length}), '主題寫完'),
+    el('div',{}, el('strong',{textContent:done.length+'/'+D.questions.length}), '歷屆已做')));
+}
+function renderPlan() {
+  renderPlanHead();
+  const cw = currentWeek(), box = $('cweeks');
+  box.replaceChildren();
+  for (const w of D.weeks) {
+    const d = el('details',{className:'tcard week'+(w.w===cw ? ' now' : ''), open:w.w===cw});
+    const codes = w.g.concat(w.o);
+    const allDone = codes.length && codes.every(c => { const p = prog.get(PK(c)); return p?.rd && p?.done; });
+    d.append(el('summary',{}, el('strong',{textContent:'第 '+w.w+' 週 · '+w.title}), el('small',{className:'muted', textContent:'  '+w.from+'–'+w.to+(w.w===cw ? ' · 本週' : '')+(allDone ? ' · ✓' : '')})));
+    if (w.gr!=='—') d.append(el('p',{className:'bread', textContent:'普化：'+w.gr}));
+    for (const c of w.g) d.append(topicRow(c));
+    if (w.or!=='—') d.append(el('p',{className:'bread', textContent:'有機：'+w.or}));
+    for (const c of w.o) d.append(topicRow(c));
+    if (!w.g.length && !w.mock.length && w.w<=13) d.append(btn('普化重複題型（'+repeatQs('普化').length+' 題）', () => startPractice(repeatQs('普化'), '普化重複題型'), 'wide secondary'));
+    for (const y of w.mock) d.append(btn(y+' 年限時模擬'+(D.answered.includes(y) ? '' : '（無官方答案，交卷後自評）'), () => startPractice(D.questions.filter(q => q.y===y), y+' 年模擬考', 'mock'), 'wide'+(D.answered.includes(y) ? '' : ' secondary')));
+    if (w.w===cw && cw>=2) d.append(btn('本週複習：從前幾週抽 12 題', () => startReview(12), 'wide secondary'));
+    if (codes.length) d.append(btn('刷本週主題（'+codes.reduce((n, c) => n+byTopic(c).length, 0)+' 題）', () => startPractice(codes.flatMap(byTopic), '第 '+w.w+' 週'), 'wide'));
+    box.append(d);
+  }
+}
+const repeatQs = part => [...new Set(D.repeats.flatMap(([, ids]) => ids))].map(i => D.byId.get(i)).filter(q => T(q.c).part===part).sort((a, b) => b.y-a.y || a.n-b.n);
+
+/* ---------- 間隔複習 ---------- */
+const weekQs = w => { const wk = D.weeks.find(x => x.w===w); return wk ? wk.g.concat(wk.o).flatMap(byTopic) : []; };
+function reviewSet(cw, n) {
+  const picked = new Set(), out = [];
+  const score = q => { const a = last.get(q.id); if (a && !a.correct) return 3; const rep = D.qrep.has(q.id); return rep ? (a ? 1.5 : 2) : (a ? 0.5 : 1); };
+  const take = (qs, k) => { for (const q of shuffle(qs).sort((a, b) => score(b)-score(a))) { if (out.length>=n || k<=0) break; if (!picked.has(q.id)) { picked.add(q.id); out.push(q); k--; } } };
+  for (const [lag, k] of [[1,4],[2,3],[4,3],[8,2]]) if (cw-lag>=1) take(weekQs(cw-lag), k);
+  const past = []; for (let w=1; w<cw && w<=13; w++) past.push(...weekQs(w));
+  take(past, n-out.length);
+  return shuffle(out);
+}
+function startReview(n) {
+  const cw = Math.min(currentWeek(), 14);
+  if (cw<2) return say('第 2 週開始才有複習題：會從已經讀過的週次抽題。');
+  startPractice(reviewSet(cw, n), '第 '+currentWeek()+' 週複習');
+}
+
+/* ---------- 刷題 ---------- */
+let P = null, mode = 'topic', timer = 0;
+function renderDrill() {
+  if (P) { $('csetup').hidden = true; $('cq').hidden = false; return; }
+  $('csetup').hidden = false; $('cq').hidden = true;
+  put($('cmode'), ...[['topic','依主題'],['rep','重複題型'],['year','依年度'],['week','依週次'],['mock','整年模擬考'],['review','本週複習']].map(([k,n]) => btn(n, () => { mode = k; renderDrill(); }, 'chip'+(k===mode ? ' on' : ''))));
+  const sel = $('cpick'), was = sel.dataset.mode===mode ? sel.value : '';
+  sel.dataset.mode = mode; sel.replaceChildren();
+  if (mode==='topic') {
+    for (const part of ['普化','有機']) sel.append(el('optgroup',{label:part}, ...D.topics.filter(t => t[1]===part).map(([c,,n, b]) => new Option(n+'（'+byTopic(c).length+' 題 · '+b+'）', c))));
+  } else if (mode==='rep') {
+    sel.append(new Option('普化全部重複題型（'+repeatQs('普化').length+' 題）', '*普化'));
+    sel.append(new Option('有機全部重複題型（'+repeatQs('有機').length+' 題）', '*有機'));
+    for (const [n, ids] of D.repeats) sel.append(new Option(n+'（'+ids.length+' 題）', n));
+  } else if (mode==='review') {
+    sel.append(new Option('12 題', '12')); sel.append(new Option('20 題', '20'));
+  } else if (mode==='week') {
+    for (const w of D.weeks) if (w.g.length || w.o.length) sel.append(new Option('第 '+w.w+' 週 · '+w.title, w.w));
+    if (!was) sel.value = Math.min(currentWeek(), 13);
+  } else {
+    for (let y=115; y>=104; y--) sel.append(new Option(y+' 年 · '+(y<=109 ? '五選一' : '四選一、倒扣')+(D.answered.includes(y) ? '' : ' · 無官方答案（自評）'), y));
+  }
+  if (was && [...sel.options].some(o => o.value===was)) sel.value = was;
+  $('copts').hidden = mode==='mock' || mode==='review';
+  $('cnote').textContent = mode==='review' ? '從前幾週抽題，間隔逐漸拉長（上週、兩週前、四週前、八週前），優先抽答錯的題和重複題型。'
+    : mode==='mock' ? '照題號作答，交卷後才對答案。110 年起四選一、答對 +2、答錯 −0.7；109 年以前五選一、不倒扣。沒有官方答案的年度，交卷後逐題自評。'
+    : mode==='rep' ? '同一種題型在不同年度重複出現的題目，依題型人工歸組。' : '';
+  $('cgo').textContent = mode==='mock' ? '開始模擬考' : '開始';
+}
+$('cgo').onclick = () => {
+  const v = $('cpick').value;
+  let list, title;
+  if (mode==='topic') { list = byTopic(v); title = T(v).name; }
+  if (mode==='rep') { if (v[0]==='*') { list = repeatQs(v.slice(1)); title = v.slice(1)+'重複題型'; } else { list = D.repeats.find(r => r[0]===v)[1].map(i => D.byId.get(i)).sort((a, b) => b.y-a.y || a.n-b.n); title = v; } }
+  if (mode==='week') { const w = D.weeks.find(x => String(x.w)===v); list = w.g.concat(w.o).flatMap(byTopic); title = '第 '+w.w+' 週'; }
+  if (mode==='year' || mode==='mock') { list = D.questions.filter(q => String(q.y)===v); title = v+' 年'; }
+  if (mode==='mock') return startPractice(list, v+' 年模擬考', 'mock');
+  if (mode==='review') return startReview(+v);
+  if ($('cfresh').checked) list = list.filter(q => !last.has(q.id));
+  if ($('cshuffle').checked) list = shuffle(list);
+  if (!list.length) return say('這個範圍的題目都做過了。');
+  startPractice(list, title);
+};
+function startPractice(list, title, m='practice') {
+  if (!list.length) return say('這個範圍沒有題目。');
+  P = {list, i:0, mode:m, title, res:[], start:Date.now()};
+  say('');
+  if (ctab!=='drill') { ctab = 'drill'; for (const b of $('ctabs').children) b.classList.toggle('on', b.dataset.c==='drill'); for (const x of ['plan','drill','wrong','rule']) $('c-'+x).hidden = x!=='drill'; }
+  $('csetup').hidden = true; $('cq').hidden = false;
+  clearInterval(timer);
+  if (m==='mock') timer = setInterval(tick, 1000);
+  renderQ();
+  window.scrollTo({top: $('chem').offsetTop - 8});
+}
+const mmss = ms => { const s = Math.floor(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+function tick() { const t = $('ctimer'); if (t && P) t.textContent = '已用 '+mmss(Date.now()-P.start)+'（正式考試 80 分鐘）'; }
+async function record(items, m) {
+  try {
+    await api('bio/answer', {items: items.map(({q, L, g}) => ({qid:q.id, choice:L, correct:g ? 1 : 0})), mode:m});
+    for (const {q, L, g} of items) if (L) { const o = last.get(q.id); last.set(q.id, {qid:q.id, choice:L, correct:g ? 1 : 0, n:(o?.n || 0)+1}); }
+  } catch (error) { say('作答沒有存到：'+error.message); }
+}
+function qimg(q) {
+  const box = el('div',{className:'cimgbox', title:'點圖放大／縮回'}, el('img',{className:'cimg', src:img(q), alt:yname(q)}));
+  box.onclick = () => box.classList.toggle('zoom');
+  return box;
+}
+function renderQ() {
+  const q = P.list[P.i], box = $('cq'), mock = P.mode==='mock', prev = last.get(q.id);
+  put(box,
+    el('p',{className:'eyebrow', textContent:P.title+' · '+(P.i+1)+' / '+P.list.length}),
+    mock ? el('p',{className:'muted', id:'ctimer', textContent:'已用 '+mmss(Date.now()-P.start)}) : null,
+    el('p',{className:'muted', textContent:yname(q)+(mock ? '' : ' · '+T(q.c).part+' › '+T(q.c).name)+(!mock && prev ? ' · 上次'+(prev.correct ? '答對' : '答錯') : '')}),
+    qimg(q));
+  const opts = el('div',{className:'options bopts'}), fb = el('div',{className:'feedback'});
+  if (q.o===4) opts.style.gridTemplateColumns = 'repeat(4,1fr)';
+  for (const L of 'ABCDE'.slice(0, q.o)) opts.append(btn(L, () => answer(q, L, opts, fb)));
+  box.append(opts, fb, el('div',{className:'actions'}, btn('不作答', () => answer(q, '', opts, fb), 'secondary'), btn(mock ? '交卷' : '結束', () => mock ? finishMock() : endPractice(), 'secondary')));
+  const nx = P.list[P.i+1]; if (nx) new Image().src = img(nx);
+}
+function lock(opts, q, L, g) {
+  for (const b of opts.children) {
+    b.disabled = true;
+    if (q.a && q.a.includes(b.textContent)) b.classList.add('right');
+    if (b.textContent===L && g===false) b.classList.add('wrong');
+    if (b.textContent===L && g===null) b.classList.add('pick');
+  }
+}
+function reveal(q, fb, verdict) {
+  put(fb,
+    verdict ? el('strong',{textContent:verdict}) : null,
+    q.a ? el('div',{className:'ans', textContent:'正解：'+q.a}) : null,
+    el('div',{className:'muted', textContent:T(q.c).part+' › '+T(q.c).name+' · '+T(q.c).book}),
+    ...(D.qrep.get(q.id) || []).map(n => el('div',{className:'recyc', textContent:'重複題型「'+n+'」'})),
+    btn(P.i+1<P.list.length ? '下一題' : '看結果', next, 'wide'));
+}
+function answer(q, L, opts, fb) {
+  if (P.mode==='mock') { P.res[P.i] = {q, L}; return next(); }
+  if (!L) return next();
+  const g = grade(q, L);
+  lock(opts, q, L, g);
+  if (g!==null) { P.res.push({q, L, g}); record([{q, L, g}], 'practice'); return reveal(q, fb, g ? '答對' : '答錯'); }
+  put(fb, el('p',{className:'muted', textContent:'這一年沒有官方答案，請對照詳解後自評：'}),
+    el('div',{className:'actions two'},
+      btn('我答對', () => { P.res.push({q, L, g:true}); record([{q, L, g:true}], 'practice'); reveal(q, fb, '答對（自評）'); }),
+      btn('我答錯', () => { P.res.push({q, L, g:false}); record([{q, L, g:false}], 'practice'); reveal(q, fb, '答錯（自評）'); }, 'secondary')));
+}
+function next() {
+  P.i++;
+  if (P.i < P.list.length) { renderQ(); window.scrollTo({top: $('chem').offsetTop - 8}); return; }
+  P.mode==='mock' ? finishMock() : endPractice();
+}
+function endPractice() {
+  const r = P.res, ok = r.filter(x => x.g).length, wrong = r.filter(x => !x.g).map(x => x.q);
+  put($('cq'), el('h3',{textContent:P.title+' · 練習結束'}),
+    el('p',{textContent:r.length ? '作答 '+r.length+' 題，答對 '+ok+' 題（'+Math.round(ok/r.length*100)+'%）。' : '這次沒有作答。'}),
+    wrong.length ? btn('重做這次答錯的 '+wrong.length+' 題', () => startPractice(wrong, P.title+' · 錯題')) : null,
+    btn('回到選題', () => { P = null; clearInterval(timer); renderDrill(); }, 'secondary'));
+}
+function scoreBox(items, y, used) {
+  const right = items.filter(x => x.g).length, blank = items.filter(x => !x.L).length, wrongN = items.length-right-blank;
+  const pen = y>=110, score = pen ? Math.round((right*2 - wrongN*0.7)*10)/10 : right*2;
+  const part = p => { const xs = items.filter(x => T(x.q.c).part===p); return xs.filter(x => x.g).length+' / '+xs.length; };
+  return [el('div',{className:'stats small'}, el('div',{}, el('strong',{textContent:String(score)}), '分（滿分 100）'), el('div',{}, el('strong',{textContent:right+' / '+wrongN+' / '+blank}), '對 / 錯 / 未答'), el('div',{}, el('strong',{textContent:mmss(used)}), '作答時間')),
+    el('p',{className:'muted', textContent:(pen ? '計分：答對 +2，答錯 −0.7，未答 0。' : '計分：109 年以前每題 2 分，不倒扣。')+'普化 '+part('普化')+'，有機 '+part('有機')+'。'})];
+}
+function finishMock() {
+  clearInterval(timer);
+  const used = Date.now()-P.start, y = P.list[0].y;
+  const items = P.list.map((q, i) => { const L = P.res[i]?.L || ''; return {q, L, g:grade(q, L)}; });
+  if (items[0].q.a) return showMock(items, y, used);
+  // 沒有官方答案：逐題自評
+  const box = $('cq');
+  const rows = items.filter(x => x.L);
+  put(box, el('h3',{textContent:P.title+' · 自評'}), el('p',{className:'muted', textContent:'這一年沒有官方答案。對照詳解，把答錯的題目勾起來，再按「算分」。未作答 '+(items.length-rows.length)+' 題。'}));
+  const list = el('div',{});
+  for (const x of rows) { const i = el('input',{type:'checkbox'}); x.box = i; list.append(el('label',{className:'chk wq'}, i, ' '+x.q.n+'. 你選 '+x.L+' · '+T(x.q.c).name)); }
+  box.append(list, btn('算分', () => { for (const x of items) x.g = x.L ? !x.box.checked : false; showMock(items, y, used); }, 'wide'));
+}
+function showMock(items, y, used) {
+  record(items, 'mock');
+  const per = new Map(D.topics.map(t => [t[0], [0,0]]));
+  for (const x of items) { const p = per.get(x.q.c); p[1]++; if (x.g) p[0]++; }
+  const wrongQs = items.filter(x => !x.g).map(x => x.q);
+  const tbl = el('table',{className:'heat'}, el('tr',{}, el('th',{textContent:'主題'}), el('th',{textContent:'對 / 題'})),
+    ...[...per].filter(([,p]) => p[1]).map(([c, p]) => el('tr',{}, el('td',{textContent:T(c).part+' · '+T(c).name}), el('td',{textContent:p[0]+' / '+p[1]}))));
+  const list = el('div',{}, ...items.filter(x => !x.g).map(x => el('div',{className:'wq'}, el('span',{textContent:x.q.n+'. '+T(x.q.c).name}), el('small',{className:'muted', textContent:' 你選 '+(x.L || '—')+(x.q.a ? ' · 正解 '+x.q.a : '')}))));
+  put($('cq'), el('h3',{textContent:P.title+' · 成績'}), ...scoreBox(items, y, used), tbl,
+    wrongQs.length ? el('h3',{textContent:'錯題與未答'}) : null, list,
+    wrongQs.length ? btn('逐題重做', () => startPractice(wrongQs, P.title+' · 錯題'), 'wide') : null,
+    btn('回到選題', () => { P = null; renderDrill(); }, 'secondary'));
+}
+
+/* ---------- 錯題 ---------- */
+function renderWrong() {
+  const wrong = D.questions.filter(q => { const a = last.get(q.id); return a && a.choice && !a.correct; });
+  const box = $('cwrong');
+  box.replaceChildren();
+  if (!wrong.length) return box.append(el('p',{className:'muted', textContent:'目前沒有錯題。最近一次答錯的題目會出現在這裡，重做答對就會移出。'}));
+  box.append(el('p',{textContent:'共 '+wrong.length+' 題（以最近一次作答為準）。'}), btn('全部重做（打亂）', () => startPractice(shuffle(wrong), '錯題本'), 'wide'));
+  for (const [c] of D.topics) {
+    const qs = wrong.filter(q => q.c===c);
+    if (!qs.length) continue;
+    const d = el('details',{className:'tcard'}, el('summary',{}, el('strong',{textContent:T(c).name}), el('small',{className:'muted', textContent:'  '+T(c).part+' · '+qs.length+' 題'})));
+    for (const q of qs.sort((a, b) => b.y-a.y || a.n-b.n)) d.append(el('div',{className:'wq'}, el('span',{textContent:q.y+'-'+q.n}), btn('重做', () => startPractice([q], '錯題 '+q.y+'-'+q.n), 'secondary')));
+    d.append(btn('重做這個主題的錯題', () => startPractice(qs, T(c).name+' · 錯題')));
+    box.append(d);
+  }
+}
+
+/* ---------- 規律 ---------- */
+function renderRule() {
+  const years = Object.keys(D.counts).map(Number).sort((a, b) => a-b);
+  const idx = c => D.topics.findIndex(t => t[0]===c);
+  const partN = (y, p) => D.topics.reduce((n, t, i) => n+(t[1]===p ? D.counts[y][i] : 0), 0);
+  const split = el('table',{className:'heat'}, el('tr',{}, el('th',{textContent:'年'}), el('th',{textContent:'普化'}), el('th',{textContent:'有機'}), el('th',{textContent:'前 25 題'}), el('th',{textContent:'題型'})));
+  for (const y of [...years].reverse()) {
+    const first = D.questions.filter(q => q.y===y && q.n<=25), o = first.filter(q => T(q.c).part==='有機').length;
+    split.append(el('tr',{}, el('th',{textContent:String(y)}), el('td',{textContent:String(partN(y,'普化'))}), el('td',{textContent:String(partN(y,'有機'))}), el('td',{textContent:o>=18 ? '有機為主' : o<=7 ? '普化為主' : '混合'}), el('td',{textContent:y<=109 ? '五選一' : '四選一・倒扣'})));
+  }
+  const avg = D.topics.map(([c, p, n]) => { const v = years.map(y => D.counts[y][idx(c)]); return [p, n, v.reduce((a, b) => a+b, 0)/v.length, Math.min(...v), Math.max(...v), v.slice(-3).reduce((a, b) => a+b, 0)/3]; }).sort((a, b) => b[2]-a[2]);
+  const avgT = el('table',{className:'heat'}, el('tr',{}, el('th',{textContent:'主題'}), el('th',{textContent:'平均'}), el('th',{textContent:'最少–最多'}), el('th',{textContent:'113–115'})),
+    ...avg.map(([p, n, m, lo, hi, r]) => el('tr',{className:r>=m+1 ? 'up' : ''}, el('td',{textContent:p+' · '+n}), el('td',{textContent:m.toFixed(1)}), el('td',{textContent:lo+'–'+hi}), el('td',{textContent:r.toFixed(1)}))));
+  const max = Math.max(...years.flatMap(y => D.counts[y]));
+  const heat = el('table',{className:'heat grid'}, el('tr',{}, el('th',{textContent:'年'}), ...D.topics.map(t => el('th',{textContent:t[2].slice(0,2)}))));
+  for (const y of [...years].reverse()) {
+    const tr = el('tr',{}, el('th',{textContent:String(y)}));
+    for (const v of D.counts[y]) { const td = el('td',{textContent:v || ''}); td.style.setProperty('background', 'rgba(33,78,61,'+(v/max*0.85).toFixed(2)+')'); if (v/max>0.45) td.style.setProperty('color', '#fff'); tr.append(td); }
+    heat.append(tr);
+  }
+  const repRow = ([n, ids]) => { const qs = ids.map(i => D.byId.get(i)), done = qs.filter(q => last.has(q.id)), ok = done.filter(q => last.get(q.id).correct).length;
+    return el('div',{className:'wq'}, el('span',{}, el('strong',{textContent:n}), el('small',{className:'muted', textContent:'  '+[...new Set(qs.map(q => q.y))].sort().join('、')+(done.length ? ' · 已做 '+done.length+'/'+qs.length+'，對 '+ok : '')})), btn('刷 '+qs.length+' 題', () => startPractice(qs.sort((a, b) => b.y-a.y || a.n-b.n), n), 'secondary')); };
+  const mineT = el('table',{className:'heat'}, el('tr',{}, el('th',{textContent:'主題'}), el('th',{textContent:'已做'}), el('th',{textContent:'答對率'})),
+    ...D.topics.map(([c, p, n]) => { const all = byTopic(c), qs = all.filter(q => last.has(q.id)), ok = qs.filter(q => last.get(q.id).correct).length; return el('tr',{}, el('td',{textContent:p+' · '+n}), el('td',{textContent:qs.length+' / '+all.length}), el('td',{textContent:qs.length ? Math.round(ok/qs.length*100)+'%' : '—'})); }));
+  put($('crule'),
+    el('h3',{textContent:'普化與有機'}),
+    el('p',{textContent:'104–115 年共 600 題，普化 287 題、有機 313 題，大致各半。107 年（有機 35 題）和 115 年（有機 31 題）偏有機。112 年起試卷都是有機排在前面，114、115 年前 25 題幾乎全是有機。'}),
+    split,
+    el('h3',{textContent:'各主題平均題數（104–115）'}),
+    el('p',{className:'muted', textContent:'綠底是 113–115 年平均比 12 年平均多 1 題以上的主題。化學鍵與分子結構每年最多，平均超過 4 題。'}), avgT,
+    el('h3',{textContent:'重複題型'}),
+    el('p',{textContent:'同一種題型常隔幾年再考，有時幾乎原題重出，例如 108-20 和 110-31 是同一題熔點計算，112-45 和 115-45 都考 NH3 沸點反常。'}),
+    ...D.repeats.map(repRow),
+    el('h3',{textContent:'各年各主題題數'}), el('div',{className:'scroll'}, heat),
+    el('p',{className:'muted', textContent:'主題分類是依題目內容人工判斷，一題只歸一個主題，跨章題歸「多步合成與綜合判斷」。'}),
+    el('h3',{textContent:'我的各主題答對率'}), mineT);
+}
