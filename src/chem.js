@@ -138,7 +138,7 @@ let P = null, mode = 'topic', timer = 0;
 function renderDrill() {
   if (P) { $('csetup').hidden = true; $('cq').hidden = false; return; }
   $('csetup').hidden = false; $('cq').hidden = true;
-  put($('cmode'), ...[['topic','依單元'],['con','依考點'],['rep','重複題型'],['year','依年度'],['week','依週次'],['mock','整年模擬考'],['review','本週複習']].map(([k,n]) => btn(n, () => { mode = k; renderDrill(); }, 'chip'+(k===mode ? ' on' : ''))));
+  put($('cmode'), ...[['topic','依單元'],['con','依考點'],['theme','跨章主題'],['rep','重複題型'],['year','依年度'],['week','依週次'],['mock','整年模擬考'],['review','本週複習']].map(([k,n]) => btn(n, () => { mode = k; renderDrill(); }, 'chip'+(k===mode ? ' on' : ''))));
   const sel = $('cpick'), was = sel.dataset.mode===mode ? sel.value : '';
   sel.dataset.mode = mode; sel.replaceChildren();
   if (mode==='topic') {
@@ -146,6 +146,8 @@ function renderDrill() {
   } else if (mode==='con') {
     for (const [lo, hi, lab] of [[8,99,'8 年以上都考'],[5,7,'考過 5–7 年'],[3,4,'考過 3–4 年'],[1,2,'考過 1–2 年']])
       sel.append(el('optgroup',{label:lab}, ...D.con.filter(([n]) => { const k = D.cyears.get(n).length; return k>=lo && k<=hi; }).map(([n, ids]) => new Option(n+' · '+D.cyears.get(n).map(y => y-100).join('/')+'（'+ids.length+' 題）', n))));
+  } else if (mode==='theme') {
+    for (const [k, label, , gs] of D.themes) sel.append(el('optgroup',{label}, new Option(label+' · 全部（'+gs.flatMap(g => g[1]).length+' 題）', k+'|*'), ...gs.map(([g, ids], i) => new Option(g+'（'+ids.length+' 題）', k+'|'+i))));
   } else if (mode==='rep') {
     sel.append(new Option('普化全部重複題型（'+repeatQs('普化').length+' 題）', '*普化'));
     sel.append(new Option('有機全部重複題型（'+repeatQs('有機').length+' 題）', '*有機'));
@@ -162,15 +164,18 @@ function renderDrill() {
   $('copts').hidden = mode==='mock' || mode==='review';
   $('cnote').textContent = mode==='review' ? '從前幾週抽題，間隔逐漸拉長（上週、兩週前、四週前、八週前），優先抽答錯的題和重複題型。'
     : mode==='mock' ? '照題號作答，交卷後才對答案。110 年起四選一、答對 +2、答錯 −0.7；109 年以前五選一、不倒扣。沒有官方答案的年度，交卷後逐題自評。'
+    : mode==='theme' ? (t => t ? t[2] : '')(D.themes.find(t => t[0]===($('cpick').value || '').split('|')[0]))
     : mode==='rep' ? '同一種題型在不同年度重複出現的題目，依題型人工歸組。'
     : mode==='con' ? '依「考點」分組，後面數字是考過的年度。考過越多年的越要熟。' : '';
   $('cgo').textContent = mode==='mock' ? '開始模擬考' : '開始';
 }
+$('cpick').onchange = () => { if (mode==='theme') renderDrill(); };
 $('cgo').onclick = () => {
   const v = $('cpick').value;
   let list, title;
   if (mode==='topic') { list = byTopic(v); title = T(v).name; }
   if (mode==='con') { list = D.con.find(c => c[0]===v)[1].map(i => D.byId.get(i)).sort((a, b) => b.y-a.y || a.n-b.n); title = v; }
+  if (mode==='theme') { const [k, i] = v.split('|'), t = D.themes.find(x => x[0]===k); list = (i==='*' ? t[3].flatMap(g => g[1]) : t[3][+i][1]).map(id => D.byId.get(id)).sort((a, b) => b.y-a.y || a.n-b.n); title = i==='*' ? t[1] : t[3][+i][0]; }
   if (mode==='rep') { if (v[0]==='*') { list = repeatQs(v.slice(1)); title = v.slice(1)+'重複題型'; } else { list = D.repeats.find(r => r[0]===v)[1].map(i => D.byId.get(i)).sort((a, b) => b.y-a.y || a.n-b.n); title = v; } }
   if (mode==='week') { const w = D.weeks.find(x => String(x.w)===v); list = w.g.concat(w.o).flatMap(byTopic); title = '第 '+w.w+' 週'; }
   if (mode==='year' || mode==='mock') { list = D.questions.filter(q => String(q.y)===v); title = v+' 年'; }
@@ -370,6 +375,17 @@ function renderNR() {
     NF ? btn('結束卡片', () => { NF = null; renderNR(); }, 'secondary') : null,
     el('h3',{textContent:'清單'}), ...rows);
 }
+function themeTrend() {
+  const ys = [...Array(12)].map((_, i) => 115-i);
+  const tbl = el('table',{className:'heat'}, el('tr',{}, el('th',{textContent:'年'}), ...D.themes.map(t => el('th',{textContent:t[1]}))),
+    ...ys.map(y => el('tr',{}, el('th',{textContent:String(y)}), ...D.themes.map(t => el('td',{textContent:String(t[3].flatMap(g => g[1]).filter(i => +i.slice(1, 4)===y).length)})))));
+  return [el('h3',{textContent:'跨章主題'}),
+    el('p',{textContent:'有些觀念不屬於單一單元，照目錄讀容易漏掉，所以另外整理成三個跨章主題，在「刷題 → 跨章主題」可以整組刷。'}),
+    el('div',{className:'scroll'}, tbl),
+    el('p',{textContent:'立體化學最多，12 年 53 題，115 年有 9 題。真正考 R/S、掌性中心的只有三分之一，更多是藏在反應題裡：syn／anti 加成、SN2 構型反轉、E2 需要反式共平面、Diels–Alder 與電環化的立體，連普化的錯合物異構物也算。'}),
+    el('p',{textContent:'酸鹼強弱 24 題，普化和有機各出一份：普化從 Ka 推共軛鹼或鹽類 pH（113-17 和 114-41 幾乎是同一題），有機考 pKa 和胺的鹼性排序，幾乎每年都有。'}),
+    el('p',{textContent:'試劑辨識 10 題，107 年一口氣出了 4 題（試劑 B、C、G、條件 M），之後每一兩年 1 題，選項常是同類試劑互相對照。'})];
+}
 function nrTrend() {
   const all = D.nrx.filter(r => r.cnt), years = [...Array(12)].map((_, i) => 104+i);
   const perY = years.map(y => [y, new Set(all.flatMap(r => r.qs.filter(i => +i.slice(0, 3)===y))).size, all.filter(r => r.ys.includes(y)).length, all.filter(r => r.ys[0]===y).length]);
@@ -437,6 +453,7 @@ function renderRule() {
     el('p',{textContent:'105 年有 22 題是「何者有誤」這類否定題，110 年起每年最多 3 題。普化計算題在 111 年最多（25 題普化有 18 題），114、115 年降到 6、7 題，改成概念判斷為主。「反應／產物」題每年 6–24 題，是有機的主力。'}),
     el('div',{className:'scroll'}, sty),
     el('p',{className:'muted', textContent:'題型是依題幹用詞自動判斷，邊界不精確，看趨勢就好。'}),
+    ...themeTrend(),
     ...nrTrend(),
     el('h3',{textContent:'寒轉與後中醫'}),
     el('p',{textContent:'比對 110–114 年中國醫寒假轉學考「普通化學」和後中醫 104–115 年化學。兩邊共用同一批題目：寒轉會重出後中醫舊題，後中醫也會重出寒轉考過的題。重疊幾乎都在普化，寒轉每年只有最後 4–7 題是有機，而且只考命名、異構物、醣類、蛋白質、核酸、聚合物這類基礎題，沒有反應題。'}),
