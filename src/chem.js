@@ -40,7 +40,8 @@ async function load() {
     loaded = true;
   }
 }
-const grade = (q, L) => q.a ? (!!L && q.a.includes(L)) : null;
+const grade = (q, L) => !q.a ? null : q.a==='*' ? true : (!!L && q.a.includes(L));
+const ansText = a => a==='*' ? '送分（全部給分）' : a;
 
 /* ---------- 切換 ---------- */
 let ctab = 'plan';
@@ -216,7 +217,7 @@ function renderQ() {
 function lock(opts, q, L, g) {
   for (const b of opts.children) {
     b.disabled = true;
-    if (q.a && q.a.includes(b.textContent)) b.classList.add('right');
+    if (q.a && q.a!=='*' && q.a.includes(b.textContent)) b.classList.add('right');
     if (b.textContent===L && g===false) b.classList.add('wrong');
     if (b.textContent===L && g===null) b.classList.add('pick');
   }
@@ -224,7 +225,7 @@ function lock(opts, q, L, g) {
 function reveal(q, fb, verdict) {
   put(fb,
     verdict ? el('strong',{textContent:verdict}) : null,
-    q.a ? el('div',{className:'ans', textContent:'正解：'+q.a}) : null,
+    q.a ? el('div',{className:'ans', textContent:'正解：'+ansText(q.a)}) : null,
     el('div',{}, el('span',{className:'lb', textContent:'考點　'}), q.k),
     el('div',{className:'muted', textContent:T(q.c).part+' › '+T(q.c).name+' · '+q.s.replace('・否定','（否定題）')}),
     el('div',{className:'recyc', textContent:'這個考點考過：'+D.cyears.get(q.k).join('、')+' 年'}),
@@ -281,7 +282,7 @@ function showMock(items, y, used) {
   const wrongQs = items.filter(x => !x.g).map(x => x.q);
   const tbl = el('table',{className:'heat'}, el('tr',{}, el('th',{textContent:'單元'}), el('th',{textContent:'對 / 題'})),
     ...[...per].filter(([,p]) => p[1]).map(([c, p]) => el('tr',{}, el('td',{textContent:T(c).part+' · '+T(c).name}), el('td',{textContent:p[0]+' / '+p[1]}))));
-  const list = el('div',{}, ...items.filter(x => !x.g).map(x => el('div',{className:'wq'}, el('span',{textContent:x.q.n+'. '+T(x.q.c).name}), el('small',{className:'muted', textContent:' 你選 '+(x.L || '—')+(x.q.a ? ' · 正解 '+x.q.a : '')}))));
+  const list = el('div',{}, ...items.filter(x => !x.g).map(x => el('div',{className:'wq'}, el('span',{textContent:x.q.n+'. '+T(x.q.c).name}), el('small',{className:'muted', textContent:' 你選 '+(x.L || '—')+(x.q.a ? ' · 正解 '+ansText(x.q.a) : '')}))));
   put($('cq'), el('h3',{textContent:P.title+' · 成績'}), ...scoreBox(items, y, used), tbl,
     wrongQs.length ? el('h3',{textContent:'錯題與未答'}) : null, list,
     wrongQs.length ? btn('逐題重做', () => startPractice(wrongQs, P.title+' · 錯題'), 'wide') : null,
