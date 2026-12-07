@@ -31,11 +31,12 @@ async function load() {
     D.byId = new Map(D.questions.map(q => [q.id, q]));
     D.qrep = new Map();
     for (const [n, ids] of D.repeats) for (const i of ids) { if (!D.qrep.has(i)) D.qrep.set(i, []); D.qrep.get(i).push(n); }
+    D.nrx = D.nr.map(([n, name, how, what, ex, note, inT]) => { const qs = [...new Set(ex.map(([i]) => i))]; return {n, name, how, what, ex, note, inT, k:'nr|'+(n || name.slice(0, 60)), qs, cnt:qs.length, ys:[...new Set(qs.map(i => +i.slice(0, 3)))].sort((a, b) => a-b)}; });
     D.cyears = new Map(D.con.map(([n, ids]) => [n, [...new Set(ids.map(i => +i.slice(1, 4)))].sort((a, b) => a-b)]));
   }
   if (!loaded) {
     const st = await api('bio/state');
-    prog = new Map(st.progress.filter(p => p.sub.startsWith('chem|')).map(p => [p.sub, p]));
+    prog = new Map(st.progress.filter(p => (p.sub.startsWith('chem|') || p.sub.startsWith('nr|'))).map(p => [p.sub, p]));
     last = new Map(st.last.filter(a => a.qid[0]==='C').map(a => [a.qid, a]));
     loaded = true;
   }
@@ -50,13 +51,14 @@ $('ctabs').onclick = e => { const b = e.target.closest('button'); if (b) cshow(b
 async function cshow(t) {
   ctab = t;
   for (const b of $('ctabs').children) b.classList.toggle('on', b.dataset.c===t);
-  for (const x of ['plan','drill','wrong','rule']) $('c-'+x).hidden = x!==t;
+  for (const x of ['plan','drill','wrong','nr','rule']) $('c-'+x).hidden = x!==t;
   try {
     say('載入中…'); await load(); say('');
     if (t==='plan') renderPlan();
     if (t==='drill') renderDrill();
     if (t==='wrong') renderWrong();
     if (t==='rule') renderRule();
+    if (t==='nr') renderNR();
   } catch (error) { say(error.message); }
 }
 
@@ -181,7 +183,7 @@ function startPractice(list, title, m='practice') {
   if (!list.length) return say('這個範圍沒有題目。');
   P = {list, i:0, mode:m, title, res:[], start:Date.now()};
   say('');
-  if (ctab!=='drill') { ctab = 'drill'; for (const b of $('ctabs').children) b.classList.toggle('on', b.dataset.c==='drill'); for (const x of ['plan','drill','wrong','rule']) $('c-'+x).hidden = x!=='drill'; }
+  if (ctab!=='drill') { ctab = 'drill'; for (const b of $('ctabs').children) b.classList.toggle('on', b.dataset.c==='drill'); for (const x of ['plan','drill','wrong','nr','rule']) $('c-'+x).hidden = x!=='drill'; }
   $('csetup').hidden = true; $('cq').hidden = false;
   clearInterval(timer);
   if (m==='mock') timer = setInterval(tick, 1000);
@@ -306,6 +308,59 @@ function renderWrong() {
   }
 }
 
+/* ---------- 人名反應 ---------- */
+let NG = 'hot', NF = null, NO = false;
+const NGROUPS = [['hot','常考（3 題以上）', r => r.inT && r.cnt>=3], ['some','考過 1–2 題', r => r.inT && r.cnt>=1 && r.cnt<3], ['never','還沒考過', r => r.inT && !r.cnt], ['extra','表上沒有但考過', r => !r.inT], ['all','全部', () => true]];
+const known = r => !!prog.get(r.k)?.rd;
+const nrQ = id => D.byId.get('C'+id);
+async function markNR(r, ok) {
+  const p = {sub:r.k, rd:ok ? 1 : 0, done:1};
+  try { await api('bio/progress', {sub:p.sub, rd:p.rd, done:p.done}); prog.set(r.k, p); } catch (e) { say(e.message); }
+}
+function nrBack(r) {
+  return el('div',{className:'nrback'},
+    el('p',{}, el('strong',{textContent:'試劑／條件　'}), r.how),
+    el('p',{}, el('strong',{textContent:'在做什麼　'}), r.what),
+    r.cnt ? el('div',{}, el('strong',{textContent:'考過　'}), ...r.ex.map(([i, o]) => btn(i+(o ? ' ('+o+')' : ''), () => startPractice([nrQ(i)], r.name.split(' ')[0]+' · '+i), 'secondary chip'))) : el('p',{className:'muted', textContent:'104–115 年中國醫還沒考過'}),
+    r.note ? el('p',{className:'muted', textContent:r.note}) : null);
+}
+function renderNR() {
+  const list = () => D.nrx.filter(NGROUPS.find(g => g[0]===NG)[2]).filter(r => !NO || !known(r));
+  const tested = D.nrx.filter(r => r.inT && r.cnt).length, inT = D.nrx.filter(r => r.inT).length;
+  const groups = el('div',{className:'chips'}, ...NGROUPS.map(([k, label, f]) => { const b = btn(label+' '+D.nrx.filter(f).length, () => { NG = k; NF = null; renderNR(); }, k===NG ? '' : 'secondary'); return b; }));
+  const only = el('label',{className:'muted'}, Object.assign(el('input',{type:'checkbox', checked:NO}), {onchange:e => { NO = e.target.checked; NF = null; renderNR(); }}), ' 只看還不熟的');
+  const L = list(), kn = D.nrx.filter(known).length;
+  let card = null;
+  if (NF) {
+    const r = NF.items[NF.i];
+    if (!r) { card = el('div',{className:'ans'}, '這一組刷完了：會 '+NF.ok+'、不熟 '+NF.bad+'。', btn('再刷一次', () => { NF = {items:shuffle(L), i:0, ok:0, bad:0, flip:false}; renderNR(); })); }
+    else {
+      card = el('div',{className:'nrcard'+(NF.flip ? ' flip' : '')},
+        el('small',{className:'muted', textContent:(NF.i+1)+' / '+NF.items.length+(r.n ? '　表 #'+r.n : '　表上沒有')}),
+        el('h3',{textContent:r.name}),
+        NF.flip ? nrBack(r) : el('p',{className:'muted', textContent:'先想試劑、條件和產物，再翻面。'}),
+        el('div',{className:'row'}, ...(NF.flip
+          ? [btn('不熟', async () => { await markNR(r, false); NF.bad++; NF.i++; NF.flip = false; renderNR(); }, 'secondary'), btn('會了', async () => { await markNR(r, true); NF.ok++; NF.i++; NF.flip = false; renderNR(); })]
+          : [btn('翻面', () => { NF.flip = true; renderNR(); })])));
+    }
+  }
+  const rows = L.map(r => { const d = el('details',{className:'tcard'+(known(r) ? ' ok' : '')}, el('summary',{}, el('strong',{textContent:(r.n ? r.n+'. ' : '')+r.name}), el('small',{className:'muted', textContent:'  '+(r.cnt ? r.ys.map(y => y-100).join('/')+' · '+r.cnt+' 題' : '未考')+(known(r) ? ' · 會' : '')})), nrBack(r)); return d; });
+  put($('cnr'),
+    el('p',{textContent:'對照李鉌《114~115 後中有機題庫》的人名反應表（'+inT+' 個，含有機金屬的 5 個鈀偶聯）和 104–115 年中國醫考題：'+tested+' 個考過，'+(inT-tested)+' 個還沒考過，另有 '+D.nrx.filter(r => !r.inT).length+' 個考過但表上沒有。已標「會」'+kn+' 個。'}),
+    groups, only,
+    card || (L.length ? btn('用卡片刷這組（'+L.length+' 張）', () => { NF = {items:shuffle(L), i:0, ok:0, bad:0, flip:false}; renderNR(); }) : el('p',{className:'muted', textContent:'這組都會了。'})),
+    NF ? btn('結束卡片', () => { NF = null; renderNR(); }, 'secondary') : null,
+    el('h3',{textContent:'清單'}), ...rows);
+}
+function nrTrend() {
+  const all = D.nrx.filter(r => r.cnt), years = [...Array(12)].map((_, i) => 104+i);
+  const perY = years.map(y => [y, new Set(all.flatMap(r => r.qs.filter(i => +i.slice(0, 3)===y))).size, all.filter(r => r.ys.includes(y)).length, all.filter(r => r.ys[0]===y).length]);
+  return [el('h3',{textContent:'人名反應'}),
+    el('p',{textContent:'表上 '+D.nrx.filter(r => r.inT).length+' 個人名反應有 '+D.nrx.filter(r => r.inT && r.cnt).length+' 個考過。只考過 1 題的最多，中國醫每年都換幾個新的人名反應來考，112–114 年還常出「一題列四個人名反應」的辨識題（112-5、112-12、113-5、114-2、114-22），所以還沒考過的反應也要認得試劑和產物。'}),
+    el('div',{className:'scroll'}, el('table',{className:'heat'}, el('tr',{}, el('th',{textContent:'年'}), el('th',{textContent:'涉及人名反應的題數'}), el('th',{textContent:'出現的反應數'}), el('th',{textContent:'第一次出現'})), ...perY.reverse().map(([y, q, r, f]) => el('tr',{}, el('th',{textContent:String(y)}), el('td',{textContent:String(q)}), el('td',{textContent:String(r)}), el('td',{textContent:String(f)}))))),
+    el('p',{className:'muted', textContent:'題目只出現在選項裡也算。卡片和清單在「人名」分頁。'})];
+}
+
 /* ---------- 規律 ---------- */
 function renderRule() {
   const years = Object.keys(D.counts).map(Number).sort((a, b) => a-b);
@@ -360,6 +415,7 @@ function renderRule() {
     el('p',{textContent:'105 年有 22 題是「何者有誤」這類否定題，110 年起每年最多 3 題。普化計算題在 111 年最多（25 題普化有 18 題），114、115 年降到 6、7 題，改成概念判斷為主。「反應／產物」題每年 6–24 題，是有機的主力。'}),
     el('div',{className:'scroll'}, sty),
     el('p',{className:'muted', textContent:'題型是依題幹用詞自動判斷，邊界不精確，看趨勢就好。'}),
+    ...nrTrend(),
     el('h3',{textContent:'寒轉與後中醫'}),
     el('p',{textContent:'比對 110–114 年中國醫寒假轉學考「普通化學」和後中醫 104–115 年化學。兩邊共用同一批題目：寒轉會重出後中醫舊題，後中醫也會重出寒轉考過的題。重疊幾乎都在普化，寒轉每年只有最後 4–7 題是有機，而且只考命名、異構物、醣類、蛋白質、核酸、聚合物這類基礎題，沒有反應題。'}),
     el('div',{className:'ans', textContent:'最直接的訊號：112 年寒轉（2024 年 1 月）第 38 題，兩個多月後原題出現在 113 年後中醫第 23 題；第 34 題也換個金屬變成 113 年第 18 題。116 年後中醫之前的是 115 年寒轉，2027 年 1 月才考，公布後要第一時間拿來研究。'}),

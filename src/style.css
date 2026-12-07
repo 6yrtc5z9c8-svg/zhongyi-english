@@ -132,3 +132,9 @@ button.tts{padding:2px 8px;font-size:14px;min-height:0;margin:0 4px;vertical-ali
 .toast.out{opacity:0}
 
 .cimgbox{margin:10px 0 14px;padding:8px;background:#fff;border:1px solid #e6e0cc;border-radius:10px;overflow-x:auto;cursor:zoom-in}.cimg{display:block;width:100%;height:auto}.cimgbox.zoom{cursor:zoom-out}.cimgbox.zoom .cimg{width:auto;max-width:none}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{width:auto}
+.nrcard{margin:12px 0;padding:14px;background:#fff;border:1px solid #e6e0cc;border-radius:12px}.nrcard h3{margin:6px 0 10px}.nrcard .row{display:flex;gap:8px;margin-top:10px}.nrcard .row button{flex:1}
+.nrback p{margin:6px 0;line-height:1.6}.nrback button.chip{width:auto;padding:4px 10px;margin:3px 4px 3px 0;font-size:14px}
+.tcard.ok summary small{color:#214e3d}
+#ctabs{grid-template-columns:repeat(5,1fr)}
