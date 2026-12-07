@@ -31,7 +31,9 @@ async function load() {
     D.byId = new Map(D.questions.map(q => [q.id, q]));
     D.qrep = new Map();
     for (const [n, ids] of D.repeats) for (const i of ids) { if (!D.qrep.has(i)) D.qrep.set(i, []); D.qrep.get(i).push(n); }
-    D.nrx = D.nr.map(([n, name, how, what, ex, note, inT]) => { const qs = [...new Set(ex.map(([i]) => i))]; return {n, name, how, what, ex, note, inT, k:'nr|'+(n || name.slice(0, 60)), qs, cnt:qs.length, ys:[...new Set(qs.map(i => +i.slice(0, 3)))].sort((a, b) => a-b)}; });
+    D.nrx = D.nr.r.map(([n, name, how, what, ex, note, inT, ch]) => { const qs = [...new Set(ex.map(([i]) => i))]; return {n, name, how, what, ex, note, inT, ch, k:'nr|'+n, qs, cnt:qs.length, ys:[...new Set(qs.map(i => +i.slice(0, 3)))].sort((a, b) => a-b)}; });
+    D.nrn = new Map(D.nrx.map(r => [r.n, r]));
+    D.fam = D.nr.fam.map(([k, label, expl, ns, ex, cx]) => ({k, label, expl, ns, ex, cx}));
     D.cyears = new Map(D.con.map(([n, ids]) => [n, [...new Set(ids.map(i => +i.slice(1, 4)))].sort((a, b) => a-b)]));
   }
   if (!loaded) {
@@ -81,7 +83,7 @@ function topicRow(c) {
   const cb = (label, field) => { const i = el('input',{type:'checkbox', checked:!!p[field]}); i.onchange = () => saveProg(c, field, i.checked, i); return el('label',{className:'chk'}, i, label); };
   return el('div',{className:'bsub'+(p.rd && p.done ? ' ok' : '')},
     el('div',{}, el('strong',{textContent:t.name}), el('small',{className:'muted', textContent:' '+t.part+' · 歷屆 '+qs.length+' 題 · 已做 '+at.length+(at.length ? '（對 '+ok.length+'）' : '')})),
-    el('div',{className:'chks'}, cb('讀完','rd'), cb('寫完','done'), btn('刷題', () => startPractice(qs, t.name), 'secondary')));
+    el('div',{className:'chks'}, cb('讀完','rd'), cb('寫完','done'), btn('刷題', () => startPractice(qs, t.name), 'secondary'), (n => n ? btn('人名 '+n, () => openNR('ch:'+c), 'secondary') : null)(D.nrx.filter(r => r.ch===c).length)));
 }
 function renderPlanHead() {
   const all = D.weeks.flatMap(w => w.g.concat(w.o));
@@ -311,44 +313,58 @@ function renderWrong() {
 /* ---------- 人名反應 ---------- */
 let NG = 'hot', NF = null, NO = false;
 const NGROUPS = [['hot','常考（3 題以上）', r => r.inT && r.cnt>=3], ['some','考過 1–2 題', r => r.inT && r.cnt>=1 && r.cnt<3], ['never','還沒考過', r => r.inT && !r.cnt], ['extra','表上沒有但考過', r => !r.inT], ['all','全部', () => true]];
+const NCH = ['O4','O5','O6','O7','O8','O9','O10','O11','O12','O13','O14'];
 const known = r => !!prog.get(r.k)?.rd;
 const nrQ = id => D.byId.get('C'+id);
+const nrShort = r => r.name.replace(/^鈀催化偶聯：/, '').split(/ (?=[^\x00-\x7F])| \(|（/)[0];
+function nrSet(g) {
+  if (g.startsWith('ch:')) { const c = g.slice(3); return {label:T(c).name, list:D.nrx.filter(r => r.ch===c).sort((a, b) => b.cnt-a.cnt || a.n-b.n)}; }
+  if (g.startsWith('fam:')) { const f = D.fam.find(x => x.k===g.slice(4)); return {label:f.label, fam:f, list:f.ns.concat(f.cx).map(n => D.nrn.get(n))}; }
+  const G = NGROUPS.find(x => x[0]===g); return {label:G[1], list:D.nrx.filter(G[2])};
+}
+function openNR(g) { NG = g; NF = null; cshow('nr'); }
 async function markNR(r, ok) {
   const p = {sub:r.k, rd:ok ? 1 : 0, done:1};
-  try { await api('bio/progress', {sub:p.sub, rd:p.rd, done:p.done}); prog.set(r.k, p); } catch (e) { say(e.message); }
+  try { await api('bio/progress', p); prog.set(r.k, p); } catch (e) { say(e.message); }
 }
 function nrBack(r) {
   return el('div',{className:'nrback'},
     el('p',{}, el('strong',{textContent:'試劑／條件　'}), r.how),
     el('p',{}, el('strong',{textContent:'在做什麼　'}), r.what),
-    r.cnt ? el('div',{}, el('strong',{textContent:'考過　'}), ...r.ex.map(([i, o]) => btn(i+(o ? ' ('+o+')' : ''), () => startPractice([nrQ(i)], r.name.split(' ')[0]+' · '+i), 'secondary chip'))) : el('p',{className:'muted', textContent:'104–115 年中國醫還沒考過'}),
-    r.note ? el('p',{className:'muted', textContent:r.note}) : null);
+    r.cnt ? el('div',{}, el('strong',{textContent:'考過　'}), ...r.ex.map(([i, o]) => btn(i+(o ? ' ('+o+')' : ''), () => startPractice([nrQ(i)], nrShort(r)+' · '+i), 'secondary chip'))) : el('p',{className:'muted', textContent:'104–115 年中國醫還沒考過'}),
+    el('p',{className:'muted', textContent:[T(r.ch).name, ...D.fam.filter(f => f.ns.includes(r.n)).map(f => f.label), ...D.fam.filter(f => f.cx.includes(r.n)).map(f => '「'+f.label+'」的對照組'), r.note].filter(Boolean).join(' · ')}));
 }
 function renderNR() {
-  const list = () => D.nrx.filter(NGROUPS.find(g => g[0]===NG)[2]).filter(r => !NO || !known(r));
-  const tested = D.nrx.filter(r => r.inT && r.cnt).length, inT = D.nrx.filter(r => r.inT).length;
-  const groups = el('div',{className:'chips'}, ...NGROUPS.map(([k, label, f]) => { const b = btn(label+' '+D.nrx.filter(f).length, () => { NG = k; NF = null; renderNR(); }, k===NG ? '' : 'secondary'); return b; }));
+  const S = nrSet(NG), L = S.list.filter(r => !NO || !known(r));
+  const tested = D.nrx.filter(r => r.inT && r.cnt).length, inT = D.nrx.filter(r => r.inT).length, kn = D.nrx.filter(known).length;
+  const chip = (g, label) => btn(label, () => { NG = g; NF = null; renderNR(); }, g===NG ? 'chip' : 'secondary chip');
+  const by = el('select',{}, el('option',{value:'cnt', textContent:'依考過次數'}), el('option',{value:'ch', textContent:'依章節（讀到哪章刷哪章）'}), el('option',{value:'fam', textContent:'依共同特徵（對付辨識題）'}));
+  const view = NG.startsWith('ch:') ? 'ch' : NG.startsWith('fam:') ? 'fam' : 'cnt';
+  by.value = view;
+  by.onchange = () => { NG = by.value==='ch' ? 'ch:O13' : by.value==='fam' ? 'fam:iso' : 'hot'; NF = null; renderNR(); };
+  const chips = el('div',{className:'chips'}, ...(view==='ch' ? NCH.map(c => { const xs = D.nrx.filter(r => r.ch===c); return chip('ch:'+c, T(c).u+' '+T(c).name.split(' ')[1]+' '+xs.length); })
+    : view==='fam' ? D.fam.map(f => chip('fam:'+f.k, f.label+' '+f.ns.length+(f.cx.length ? '+對照'+f.cx.length : '')))
+    : NGROUPS.map(([k, label, f]) => chip(k, label+' '+D.nrx.filter(f).length))));
   const only = el('label',{className:'muted'}, Object.assign(el('input',{type:'checkbox', checked:NO}), {onchange:e => { NO = e.target.checked; NF = null; renderNR(); }}), ' 只看還不熟的');
-  const L = list(), kn = D.nrx.filter(known).length;
+  const famBox = S.fam ? el('div',{className:'ans'}, el('p',{textContent:S.fam.expl}), S.fam.ex.length ? el('div',{}, el('strong',{textContent:'考過這個特徵　'}), ...S.fam.ex.map(i => btn(i, () => startPractice([nrQ(i)], S.fam.label+' · '+i), 'secondary chip'))) : null) : null;
   let card = null;
   if (NF) {
     const r = NF.items[NF.i];
-    if (!r) { card = el('div',{className:'ans'}, '這一組刷完了：會 '+NF.ok+'、不熟 '+NF.bad+'。', btn('再刷一次', () => { NF = {items:shuffle(L), i:0, ok:0, bad:0, flip:false}; renderNR(); })); }
-    else {
-      card = el('div',{className:'nrcard'+(NF.flip ? ' flip' : '')},
-        el('small',{className:'muted', textContent:(NF.i+1)+' / '+NF.items.length+(r.n ? '　表 #'+r.n : '　表上沒有')}),
-        el('h3',{textContent:r.name}),
-        NF.flip ? nrBack(r) : el('p',{className:'muted', textContent:'先想試劑、條件和產物，再翻面。'}),
-        el('div',{className:'row'}, ...(NF.flip
-          ? [btn('不熟', async () => { await markNR(r, false); NF.bad++; NF.i++; NF.flip = false; renderNR(); }, 'secondary'), btn('會了', async () => { await markNR(r, true); NF.ok++; NF.i++; NF.flip = false; renderNR(); })]
-          : [btn('翻面', () => { NF.flip = true; renderNR(); })])));
-    }
+    if (!r) card = el('div',{className:'ans'}, '這一組刷完了：會 '+NF.ok+'、不熟 '+NF.bad+'。', btn('再刷一次', () => { NF = {items:shuffle(L), i:0, ok:0, bad:0, flip:false}; renderNR(); }));
+    else card = el('div',{className:'nrcard'},
+      el('small',{className:'muted', textContent:(NF.i+1)+' / '+NF.items.length+(r.inT ? '　表 #'+r.n : '　表上沒有')}),
+      el('h3',{textContent:r.name}), S.fam?.cx.includes(r.n) ? el('small',{className:'muted', textContent:'對照組：常被拿來當「不是」的那個選項'}) : null,
+      NF.flip ? nrBack(r) : el('p',{className:'muted', textContent:S.fam ? '先想：這個反應跟「'+S.fam.label+'」有什麼關係？試劑、產物是什麼？' : '先想試劑、條件和產物，再翻面。'}),
+      el('div',{className:'row'}, ...(NF.flip
+        ? [btn('不熟', async () => { await markNR(r, false); NF.bad++; NF.i++; NF.flip = false; renderNR(); }, 'secondary'), btn('會了', async () => { await markNR(r, true); NF.ok++; NF.i++; NF.flip = false; renderNR(); })]
+        : [btn('翻面', () => { NF.flip = true; renderNR(); })])));
   }
-  const rows = L.map(r => { const d = el('details',{className:'tcard'+(known(r) ? ' ok' : '')}, el('summary',{}, el('strong',{textContent:(r.n ? r.n+'. ' : '')+r.name}), el('small',{className:'muted', textContent:'  '+(r.cnt ? r.ys.map(y => y-100).join('/')+' · '+r.cnt+' 題' : '未考')+(known(r) ? ' · 會' : '')})), nrBack(r)); return d; });
+  const rows = L.map(r => el('details',{className:'tcard'+(known(r) ? ' ok' : '')}, el('summary',{}, el('strong',{textContent:(r.inT ? r.n+'. ' : '')+r.name}), el('small',{className:'muted', textContent:'  '+(r.cnt ? r.ys.map(y => y-100).join('/')+' · '+r.cnt+' 題' : '未考')+(known(r) ? ' · 會' : '')})), nrBack(r)));
   put($('cnr'),
-    el('p',{textContent:'對照李鉌《114~115 後中有機題庫》的人名反應表（'+inT+' 個，含有機金屬的 5 個鈀偶聯）和 104–115 年中國醫考題：'+tested+' 個考過，'+(inT-tested)+' 個還沒考過，另有 '+D.nrx.filter(r => !r.inT).length+' 個考過但表上沒有。已標「會」'+kn+' 個。'}),
-    groups, only,
-    card || (L.length ? btn('用卡片刷這組（'+L.length+' 張）', () => { NF = {items:shuffle(L), i:0, ok:0, bad:0, flip:false}; renderNR(); }) : el('p',{className:'muted', textContent:'這組都會了。'})),
+    el('p',{textContent:'對照李鉌《114~115 後中有機題庫》的人名反應表（'+inT+' 個，含 5 個鈀偶聯）和 104–115 年中國醫考題：'+tested+' 個考過，'+(inT-tested)+' 個還沒考過，另有 '+D.nrx.filter(r => !r.inT).length+' 個考過但表上沒有。已標「會」'+kn+' 個。'}),
+    el('p',{className:'muted', textContent:'讀到某一章時用「依章節」刷那章的人名反應；章節讀完後用「依共同特徵」整理，對付「下列何者不會產生異氰酸酯」這類辨識題。'}),
+    by, chips, famBox, only,
+    card || (L.length ? btn('用卡片刷「'+S.label+'」（'+L.length+' 張）', () => { NF = {items:shuffle(L), i:0, ok:0, bad:0, flip:false}; renderNR(); }) : el('p',{className:'muted', textContent:'這組都會了。'})),
     NF ? btn('結束卡片', () => { NF = null; renderNR(); }, 'secondary') : null,
     el('h3',{textContent:'清單'}), ...rows);
 }
@@ -358,7 +374,11 @@ function nrTrend() {
   return [el('h3',{textContent:'人名反應'}),
     el('p',{textContent:'表上 '+D.nrx.filter(r => r.inT).length+' 個人名反應有 '+D.nrx.filter(r => r.inT && r.cnt).length+' 個考過。只考過 1 題的最多，中國醫每年都換幾個新的人名反應來考，112–114 年還常出「一題列四個人名反應」的辨識題（112-5、112-12、113-5、114-2、114-22），所以還沒考過的反應也要認得試劑和產物。'}),
     el('div',{className:'scroll'}, el('table',{className:'heat'}, el('tr',{}, el('th',{textContent:'年'}), el('th',{textContent:'涉及人名反應的題數'}), el('th',{textContent:'出現的反應數'}), el('th',{textContent:'第一次出現'})), ...perY.reverse().map(([y, q, r, f]) => el('tr',{}, el('th',{textContent:String(y)}), el('td',{textContent:String(q)}), el('td',{textContent:String(r)}), el('td',{textContent:String(f)}))))),
-    el('p',{className:'muted', textContent:'題目只出現在選項裡也算。卡片和清單在「人名」分頁。'})];
+    el('p',{className:'muted', textContent:'題目只出現在選項裡也算。卡片和清單在「人名」分頁。'}),
+    el('p',{textContent:'出在哪：Ch13 α-位與縮合 19 題有 16 題、Ch7 多烯類 17 題有 13 題用到人名反應，Ch9、Ch11 約一半；光譜只考過 McLafferty，生化只考過 Ninhydrin。112 年起有機排在前面，人名反應題集中在第 1–23 題。'}),
+    el('p',{textContent:'怎麼考：辨識題會用一個共同特徵串四、五個反應，例如經過異氰酸酯（112-5）、起始物是酯（114-2）、產物是醛（113-5、114-3）、能形成六員環（104-37）、有自由基（106-4）、放出 CO₂（110-12）、鑑定試驗（114-22）、鈀偶聯（112-12）。115 年沒出辨識題，6 題全是寫產物的經典反應。'}),
+    el('p',{textContent:'常一起出：Michael 與 Robinson（113-49）、Swern 與 Dess–Martin（107-16）、Aldol 與 Perkin（111-34）；Birch 常混在「何者正確／有誤」裡，搭 Clemmensen、Friedel–Crafts、Hofmann、Hunsdiecker。'}),
+    btn('依共同特徵刷人名反應', () => openNR('fam:iso'), 'secondary')];
 }
 
 /* ---------- 規律 ---------- */

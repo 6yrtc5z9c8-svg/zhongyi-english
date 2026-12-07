@@ -138,3 +138,4 @@ button.tts{padding:2px 8px;font-size:14px;min-height:0;margin:0 4px;vertical-ali
 .nrback p{margin:6px 0;line-height:1.6}.nrback button.chip{width:auto;padding:4px 10px;margin:3px 4px 3px 0;font-size:14px}
 .tcard.ok summary small{color:#214e3d}
 #ctabs{grid-template-columns:repeat(5,1fr)}
+.chips button.chip{background:#214e3d;color:#fff}.chips button.secondary.chip{background:#fffdf7;color:#214e3d}#cnr select{margin-top:8px}
