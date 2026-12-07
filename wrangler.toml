@@ -1,0 +1,19 @@
+# Cloudflare Worker 設定（與後台原本的設定一致）
+name = "zhongyi-english"
+main = "dist/worker.js"
+compatibility_date = "2026-12-02"
+workers_dev = true
+keep_vars = true
+
+[build]
+command = "node build.mjs"
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zhongyi-english"
+database_id = "5c46cb5a-1072-4bb3-a65f-e612b079079d"
+
+# STUDY_KEY 是密鑰，存在 Cloudflare 後台，不放進 GitHub。
