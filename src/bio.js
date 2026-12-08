@@ -25,7 +25,7 @@ const bySub = (c, s) => D.questions.filter(q => q.c===c && q.s===s);
 const bySubP = (c, s) => D.extra.filter(q => q.c===c && q.s===s);
 const yname = q => (q.src ? '私醫 ' : '')+q.y+' 年第 '+q.n+' 題';
 async function load() {
-  if (!D) { D = await (await fetch('/bio-data.json')).json(); D.all = D.questions.concat(D.extra); D.byId = new Map(D.all.map(q => [q.id, q])); D.qcon = new Map(); D.cyears = new Map(); for (const [n, ids] of D.con) { D.cyears.set(n, [...new Set(ids.map(i => +i.slice(0,3)))].sort((a,b) => a-b)); for (const i of ids) { if (!D.qcon.has(i)) D.qcon.set(i, []); D.qcon.get(i).push(n); } } }
+  if (!D) { D = await (await fetch('/bio-data.json')).json(); D.all = D.questions.concat(D.extra); D.byId = new Map(D.all.map(q => [q.id, q])); D.notes = await (await fetch('/bio-notes.json')).json(); D.qcon = new Map(); D.cyears = new Map(); for (const [n, ids] of D.con) { D.cyears.set(n, [...new Set(ids.map(i => +i.slice(0,3)))].sort((a,b) => a-b)); for (const i of ids) { if (!D.qcon.has(i)) D.qcon.set(i, []); D.qcon.get(i).push(n); } } }
   if (!loaded) {
     const st = await api('bio/state');
     prog = new Map(st.progress.map(p => [p.sub, p]));
@@ -67,12 +67,13 @@ new MutationObserver(() => {
 async function bshow(t) {
   btab = t;
   for (const b of $('btabs').children) b.classList.toggle('on', b.dataset.b===t);
-  for (const x of ['plan','drill','wrong','rule']) $('b-'+x).hidden = x!==t;
+  for (const x of ['plan','note','drill','wrong','rule']) $('b-'+x).hidden = x!==t;
   try {
     say('載入中…');
     await load();
     say('');
     if (t==='plan') renderPlan();
+    if (t==='note') renderNote();
     if (t==='drill') renderDrill();
     if (t==='wrong') renderWrong();
     if (t==='rule') renderRule();
@@ -129,6 +130,7 @@ function renderPlan() {
     const hot = D.con.filter(([n, ids]) => D.cyears.get(n).length>=3 && ids.some(i => { const q = D.byId.get(i); return wk.has(subKey(q.c, q.s)); }));
     if (hot.length) { const r = el('div',{className:'hot'}, el('span',{className:'lb', textContent:'本週回收考點：'})); for (const [n, ids] of hot) r.append(btn(n+' '+D.cyears.get(n).map(y => y-100).join('/'), () => startPractice(ids.map(i => D.byId.get(i)), n), 'chip')); d.append(r); }
     if (w.w===cw && cw>=2) d.append(btn('本週複習：從前幾週抽 12 題', () => startReview(12), 'wide secondary'));
+    if (D.notes[w.w]) d.append(btn('本週筆記', () => openNote(w.w), 'wide'));
     const main = w.subs.filter(x => !x.l);
     if (main.length) d.append(btn('刷本週主力子題（'+main.reduce((n,x) => n+bySub(x.c,x.s).length, 0)+' 題）', () => startPractice(main.flatMap(x => bySub(x.c,x.s)), '第 '+w.w+' 週'), 'wide'));
     box.append(d);
@@ -227,7 +229,7 @@ function startPractice(list, title, m='practice') {
   if (!list.length) return say('這個範圍沒有題目。');
   P = {list, i:0, mode:m, title, res:[], start:Date.now()};
   say('');
-  if (btab!=='drill') { btab = 'drill'; for (const b of $('btabs').children) b.classList.toggle('on', b.dataset.b==='drill'); for (const x of ['plan','drill','wrong','rule']) $('b-'+x).hidden = x!=='drill'; }
+  if (btab!=='drill') { btab = 'drill'; for (const b of $('btabs').children) b.classList.toggle('on', b.dataset.b==='drill'); for (const x of ['plan','note','drill','wrong','rule']) $('b-'+x).hidden = x!=='drill'; }
   $('bsetup').hidden = true; $('bq').hidden = false;
   clearInterval(timer);
   if (m==='mock') timer = setInterval(tick, 1000);
@@ -387,3 +389,76 @@ function renderRule() {
     el('h3',{textContent:'我的各章答對率'}), mineT);
 }
 $('bpick').onchange = () => { if (mode==='smu') $('bgo').textContent = $('bpick').value[0]==='m' ? '開始模擬考' : '開始'; };
+
+/* ---------- 筆記 ---------- */
+let NW = null;
+function openNote(w) { NW = w; bshow('note'); }
+function inline(t) {
+  // **粗體**、{104-26} 中國醫題號、{P112-7} 私醫題號
+  const out = []; const re = /\*\*(.+?)\*\*|\{(P?1\d{2}-\d{1,2})\}/g; let m, i = 0;
+  while ((m = re.exec(t))) {
+    if (m.index>i) out.push(t.slice(i, m.index));
+    if (m[1]) out.push(el('strong',{textContent:m[1]}));
+    else { const ref = m[2], q = D.byId.get(ref); out.push(q ? Object.assign(el('button',{className:'qref'+(last.has(q.id) ? (last.get(q.id).correct ? ' ok' : ' bad') : ''), textContent:(q.src ? '私醫 '+ref.slice(1) : ref), title:'做這題'}), {onclick:() => startPractice([q], '筆記 · '+ref)}) : ref); }
+    i = re.lastIndex;
+  }
+  if (i<t.length) out.push(t.slice(i));
+  return out;
+}
+const CALLOUT = {'重點':'key','公式':'formula','陷阱':'trap','關聯':'link','重出':'repeat','提示':'tip'};
+function mdRender(md, w) {
+  md = md.replace(/^---[\s\S]*?---\n/, '');
+  const lines = md.split('\n'), root = el('div',{className:'note'});
+  let sec = root, i = 0, ck = 0;
+  const para = t => el('p',{}, ...inline(t));
+  while (i<lines.length) {
+    const L = lines[i];
+    if (!L.trim()) { i++; continue; }
+    if (L.startsWith('## ')) { sec = el('section',{className:'ncard'}, el('h3',{textContent:L.slice(3)})); root.append(sec); i++; continue; }
+    if (L.startsWith('### ')) { sec.append(el('h4',{textContent:L.slice(4)})); i++; continue; }
+    let m = L.match(/^!\[(.*?)\]\((.+?)\)/);
+    if (m) { const box = el('div',{className:'cimgbox nimg'}, el('img',{className:'cimg', src:m[2], alt:m[1], loading:'lazy'})); box.onclick = () => box.classList.toggle('zoom'); sec.append(box); i++; continue; }
+    if (L.startsWith('> ')) {
+      const body = []; while (i<lines.length && lines[i].startsWith('> ')) body.push(lines[i++].slice(2));
+      const h = body[0].match(/^\[!(.+?)\]\s*/); const kind = h ? h[1] : '重點'; if (h) body[0] = body[0].slice(h[0].length);
+      sec.append(el('div',{className:'callout '+(CALLOUT[kind] || 'key')}, el('b',{className:'ctag', textContent:kind}), ...body.filter(Boolean).map(para)));
+      continue;
+    }
+    if (L.startsWith('|')) {
+      const rows = []; while (i<lines.length && lines[i].startsWith('|')) rows.push(lines[i++]);
+      const cells = r => r.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+      const head = cells(rows[0]), body = rows.slice(2).map(cells);
+      sec.append(el('div',{className:'scroll'}, el('table',{className:'ntable'}, el('tr',{}, ...head.map(c => el('th',{}, ...inline(c)))), ...body.map(r => el('tr',{}, ...r.map(c => el('td',{}, ...inline(c))))))));
+      continue;
+    }
+    if (/^- \[[ x]\] /.test(L)) {
+      const ul = el('ul',{className:'nchk'});
+      while (i<lines.length && /^- \[[ x]\] /.test(lines[i])) {
+        const k = 'bnote|'+w+'|'+(ck++), on = !!prog.get(k)?.rd;
+        const box = Object.assign(el('input',{type:'checkbox', checked:on}), {onchange:async e => { const p = {sub:k, rd:e.target.checked ? 1 : 0, done:0}; try { await api('bio/progress', p); prog.set(k, p); } catch (err) { say(err.message); } }});
+        ul.append(el('li',{}, el('label',{}, box, ...inline(lines[i].slice(6))))); i++;
+      }
+      sec.append(ul); continue;
+    }
+    if (/^(- |\d+\. )/.test(L)) {
+      const ord = /^\d+\. /.test(L), list = el(ord ? 'ol' : 'ul',{});
+      while (i<lines.length && (ord ? /^\d+\. /.test(lines[i]) : /^- (?!\[)/.test(lines[i]))) { list.append(el('li',{}, ...inline(lines[i].replace(/^(- |\d+\. )/, '')))); i++; }
+      sec.append(list); continue;
+    }
+    sec.append(para(L)); i++;
+  }
+  return root;
+}
+function renderNote() {
+  const ws = Object.keys(D.notes).map(Number).sort((a, b) => a-b);
+  if (!ws.length) return put($('bnotes'), el('p',{className:'muted', textContent:'筆記還沒做好。'}));
+  if (!NW || !D.notes[NW]) NW = ws.includes(Math.min(currentWeek(), 13)) ? Math.min(currentWeek(), 13) : ws[ws.length-1];
+  const wk = D.weeks.find(x => x.w===NW);
+  const pick = el('div',{className:'chips'}, ...D.weeks.filter(w => w.w<=13).map(w => { const has = !!D.notes[w.w]; const b = btn('第 '+w.w+' 週', () => { NW = w.w; renderNote(); }, (w.w===NW ? '' : 'secondary ')+'chip'); b.disabled = !has; if (!has) b.title = '這週的筆記會在前一週週日做好'; return b; }));
+  put($('bnotes'), pick,
+    el('h2',{className:'ntitle', textContent:'第 '+NW+' 週 · '+wk.title}),
+    el('p',{className:'muted', textContent:wk.from+'–'+wk.to+'　題號可以點，直接做那一題；綠色是答對過、紅色是答錯過。'}),
+    mdRender(D.notes[NW], NW),
+    btn('回到計畫頁', () => bshow('plan'), 'wide secondary'));
+  window.scrollTo(0, 0);
+}
