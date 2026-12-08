@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 fs.mkdirSync('dist', {recursive: true});
-const files = [['/','index.html'],['/app.js','app.js'],['/xlsx.js','xlsx.js'],['/docx.js','docx.js'],['/style.css','style.css'],['/extra.json','extra.json'],['/bio.js','bio.js'],['/bio-data.json','bio-data.json'],['/chem.js','chem.js'],['/chem-data.json','chem-data.json']];
+// 化學筆記：notes/chem/w*.md → src/chem-notes.json
+{ const dir = 'notes/chem', notes = {};
+  for (const f of fs.readdirSync(dir).filter(f => /^w\d+\.md$/.test(f))) notes[f.match(/\d+/)[0]] = fs.readFileSync(dir+'/'+f, 'utf8');
+  fs.writeFileSync('src/chem-notes.json', JSON.stringify(notes)); }
+const files = [['/','index.html'],['/app.js','app.js'],['/xlsx.js','xlsx.js'],['/docx.js','docx.js'],['/style.css','style.css'],['/extra.json','extra.json'],['/bio.js','bio.js'],['/bio-data.json','bio-data.json'],['/chem.js','chem.js'],['/chem-data.json','chem-data.json'],['/chem-notes.json','chem-notes.json']];
 const manifest = '{"name": "後中醫", "short_name": "後中醫", "start_url": "/", "display": "standalone", "lang": "zh-Hant", "background_color": "#f5f1e8", "theme_color": "#f5f1e8", "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}\n';
 let out = 'const assets={\n';
 for (const [k,f] of files) {

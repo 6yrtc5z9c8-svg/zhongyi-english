@@ -27,6 +27,7 @@ const yname = q => q.y+' 年第 '+q.n+' 題';
 async function load() {
   if (!D) {
     D = await (await fetch('/chem-data.json')).json();
+    D.notes = await (await fetch('/chem-notes.json')).json();
     D.tmap = new Map(D.topics.map(([c, part, name, book]) => [c, {c, part, book, u:book.split(' ')[1], name:book.split(' ')[1]+' '+name}]));
     D.byId = new Map(D.questions.map(q => [q.id, q]));
     D.qrep = new Map();
@@ -53,7 +54,7 @@ $('ctabs').onclick = e => { const b = e.target.closest('button'); if (b) cshow(b
 async function cshow(t) {
   ctab = t;
   for (const b of $('ctabs').children) b.classList.toggle('on', b.dataset.c===t);
-  for (const x of ['plan','drill','wrong','nr','rule']) $('c-'+x).hidden = x!==t;
+  for (const x of ['plan','note','drill','wrong','nr','rule']) $('c-'+x).hidden = x!==t;
   try {
     say('載入中…'); await load(); say('');
     if (t==='plan') renderPlan();
@@ -61,6 +62,7 @@ async function cshow(t) {
     if (t==='wrong') renderWrong();
     if (t==='rule') renderRule();
     if (t==='nr') renderNR();
+    if (t==='note') renderNote();
   } catch (error) { say(error.message); }
 }
 
@@ -117,6 +119,7 @@ function renderPlan() {
     const allDone = codes.length && codes.every(c => { const p = prog.get(PK(c)); return p?.rd && p?.done; });
     d.append(el('summary',{}, el('strong',{textContent:'第 '+w.w+' 週 · '+w.title}), el('small',{className:'muted', textContent:'  '+w.from+'–'+w.to+(w.w===cw ? ' · 本週' : '')+(allDone ? ' · ✓' : '')})));
     const G = D.guide.weeks[w.w] || {unit:{}, also:[]};
+    if (D.notes[w.w]) d.append(btn('本週筆記', () => openNote(w.w), 'wide'));
     if (G.why) d.append(el('div',{className:'guide'}, el('strong',{textContent:'為什麼這樣排　'}), G.why));
     const unitRow = c => { const r = topicRow(c); if (G.unit[c]) r.append(el('p',{className:'unote', textContent:G.unit[c]})); return r; };
     if (w.gr!=='—') d.append(el('p',{className:'bread', textContent:'普化：'+w.gr}));
@@ -207,7 +210,7 @@ function startPractice(list, title, m='practice') {
   if (!list.length) return say('這個範圍沒有題目。');
   P = {list, i:0, mode:m, title, res:[], start:Date.now()};
   say('');
-  if (ctab!=='drill') { ctab = 'drill'; for (const b of $('ctabs').children) b.classList.toggle('on', b.dataset.c==='drill'); for (const x of ['plan','drill','wrong','nr','rule']) $('c-'+x).hidden = x!=='drill'; }
+  if (ctab!=='drill') { ctab = 'drill'; for (const b of $('ctabs').children) b.classList.toggle('on', b.dataset.c==='drill'); for (const x of ['plan','note','drill','wrong','nr','rule']) $('c-'+x).hidden = x!=='drill'; }
   $('csetup').hidden = true; $('cq').hidden = false;
   clearInterval(timer);
   if (m==='mock') timer = setInterval(tick, 1000);
@@ -330,6 +333,78 @@ function renderWrong() {
     d.append(btn('重做這個主題的錯題', () => startPractice(qs, T(c).name+' · 錯題')));
     box.append(d);
   }
+}
+
+/* ---------- 筆記 ---------- */
+let NW = null;
+function openNote(w) { NW = w; cshow('note'); }
+function inline(t) {
+  // **粗體**、{104-26} 題號 chip
+  const out = []; const re = /\*\*(.+?)\*\*|\{(1\d{2})-(\d{1,2})\}/g; let m, i = 0;
+  while ((m = re.exec(t))) {
+    if (m.index>i) out.push(t.slice(i, m.index));
+    if (m[1]) out.push(el('strong',{textContent:m[1]}));
+    else { const ref = m[2]+'-'+m[3], q = D.byId.get('C'+ref); out.push(q ? Object.assign(el('button',{className:'qref'+(last.has(q.id) ? (last.get(q.id).correct ? ' ok' : ' bad') : ''), textContent:ref, title:'做這題'}), {onclick:() => startPractice([q], '筆記 · '+ref)}) : ref); }
+    i = re.lastIndex;
+  }
+  if (i<t.length) out.push(t.slice(i));
+  return out;
+}
+const CALLOUT = {'重點':'key','公式':'formula','陷阱':'trap','關聯':'link','重出':'repeat','提示':'tip'};
+function mdRender(md, w) {
+  md = md.replace(/^---[\s\S]*?---\n/, '');
+  const lines = md.split('\n'), root = el('div',{className:'note'});
+  let sec = root, i = 0, ck = 0;
+  const para = t => el('p',{}, ...inline(t));
+  while (i<lines.length) {
+    const L = lines[i];
+    if (!L.trim()) { i++; continue; }
+    if (L.startsWith('## ')) { sec = el('section',{className:'ncard'}, el('h3',{textContent:L.slice(3)})); root.append(sec); i++; continue; }
+    if (L.startsWith('### ')) { sec.append(el('h4',{textContent:L.slice(4)})); i++; continue; }
+    let m = L.match(/^!\[(.*?)\]\((.+?)\)/);
+    if (m) { const box = el('div',{className:'cimgbox nimg'}, el('img',{className:'cimg', src:m[2], alt:m[1], loading:'lazy'})); box.onclick = () => box.classList.toggle('zoom'); sec.append(box); i++; continue; }
+    if (L.startsWith('> ')) {
+      const body = []; while (i<lines.length && lines[i].startsWith('> ')) body.push(lines[i++].slice(2));
+      const h = body[0].match(/^\[!(.+?)\]\s*/); const kind = h ? h[1] : '重點'; if (h) body[0] = body[0].slice(h[0].length);
+      sec.append(el('div',{className:'callout '+(CALLOUT[kind] || 'key')}, el('b',{className:'ctag', textContent:kind}), ...body.filter(Boolean).map(para)));
+      continue;
+    }
+    if (L.startsWith('|')) {
+      const rows = []; while (i<lines.length && lines[i].startsWith('|')) rows.push(lines[i++]);
+      const cells = r => r.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+      const head = cells(rows[0]), body = rows.slice(2).map(cells);
+      sec.append(el('div',{className:'scroll'}, el('table',{className:'ntable'}, el('tr',{}, ...head.map(c => el('th',{}, ...inline(c)))), ...body.map(r => el('tr',{}, ...r.map(c => el('td',{}, ...inline(c))))))));
+      continue;
+    }
+    if (/^- \[[ x]\] /.test(L)) {
+      const ul = el('ul',{className:'nchk'});
+      while (i<lines.length && /^- \[[ x]\] /.test(lines[i])) {
+        const k = 'note|'+w+'|'+(ck++), on = !!prog.get(k)?.rd;
+        const box = Object.assign(el('input',{type:'checkbox', checked:on}), {onchange:async e => { const p = {sub:k, rd:e.target.checked ? 1 : 0, done:0}; try { await api('bio/progress', p); prog.set(k, p); } catch (err) { say(err.message); } }});
+        ul.append(el('li',{}, el('label',{}, box, ...inline(lines[i].slice(6))))); i++;
+      }
+      sec.append(ul); continue;
+    }
+    if (/^(- |\d+\. )/.test(L)) {
+      const ord = /^\d+\. /.test(L), list = el(ord ? 'ol' : 'ul',{});
+      while (i<lines.length && (ord ? /^\d+\. /.test(lines[i]) : /^- (?!\[)/.test(lines[i]))) { list.append(el('li',{}, ...inline(lines[i].replace(/^(- |\d+\. )/, '')))); i++; }
+      sec.append(list); continue;
+    }
+    sec.append(para(L)); i++;
+  }
+  return root;
+}
+function renderNote() {
+  const ws = Object.keys(D.notes).map(Number).sort((a, b) => a-b);
+  if (!NW || !D.notes[NW]) NW = ws.includes(Math.min(currentWeek(), 13)) ? Math.min(currentWeek(), 13) : ws[ws.length-1];
+  const wk = D.weeks.find(x => x.w===NW);
+  const pick = el('div',{className:'chips'}, ...D.weeks.filter(w => w.w<=13).map(w => { const has = !!D.notes[w.w]; const b = btn('第 '+w.w+' 週', () => { NW = w.w; renderNote(); }, (w.w===NW ? '' : 'secondary ')+'chip'); b.disabled = !has; if (!has) b.title = '這週的筆記會在前一週週日做好'; return b; }));
+  put($('cnotes'), pick,
+    el('h2',{className:'ntitle', textContent:'第 '+NW+' 週 · '+wk.title}),
+    el('p',{className:'muted', textContent:wk.from+'–'+wk.to+'　題號可以點，直接做那一題；綠色是答對過、紅色是答錯過。'}),
+    mdRender(D.notes[NW], NW),
+    btn('回到計畫頁', () => cshow('plan'), 'wide secondary'));
+  window.scrollTo(0, 0);
 }
 
 /* ---------- 人名反應 ---------- */
