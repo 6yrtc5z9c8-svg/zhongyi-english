@@ -273,6 +273,31 @@ async function cfAudio(text) {
   ttsMem.set(t, p); p.catch(() => ttsMem.delete(t));
   return p;
 }
+// 放慢語速但不改變音高（WSOLA 時間伸縮）；結果快取，同一句只算一次
+const stretchMem = new WeakMap();
+function stretched(ab, rate) {
+  const m = stretchMem.get(ab) || new Map(); stretchMem.set(ab, m);
+  if (m.has(rate)) return m.get(rate);
+  const sr = ab.sampleRate, x = ab.getChannelData(0), W = Math.round(sr*0.03), Hs = W>>1, tol = Math.round(sr*0.006), D = 4;
+  const outLen = Math.ceil(x.length/rate) + W, y = new Float32Array(outLen), norm = new Float32Array(outLen);
+  const win = new Float32Array(W); for (let i=0; i<W; i++) win[i] = 0.5 - 0.5*Math.cos(2*Math.PI*i/W);
+  let prev = 0;
+  for (let k=0, o=0; o+W<outLen; k++, o+=Hs) {
+    const nominal = Math.round(o*rate);
+    if (nominal+W+tol>=x.length) break;
+    let best = nominal;
+    if (k>0) {   // 找和上一段最接近的位置，避免接縫處的雜音
+      const ref = prev+Hs; let bv = -Infinity;
+      for (let d=-tol; d<=tol; d+=D) { const p = nominal+d; if (p<0) continue; let s = 0; for (let i=0; i<W; i+=D) s += x[p+i]*x[ref+i]; if (s>bv) { bv = s; best = p; } }
+    }
+    for (let i=0; i<W; i++) { y[o+i] += x[best+i]*win[i]; norm[o+i] += win[i]; }
+    prev = best;
+  }
+  let n = outLen; while (n>0 && norm[n-1]===0) n--;
+  for (let i=0; i<n; i++) if (norm[i]>1e-3) y[i] /= norm[i];
+  const out = audioCtx().createBuffer(1, Math.max(n,1), sr); out.copyToChannel(y.subarray(0, Math.max(n,1)), 0);
+  m.set(rate, out); return out;
+}
 function stopAudio() { try { asrc?.stop(); } catch {} asrc = null; }
 function speakList(items, btn) {
   const run0 = ++ttsRun;
@@ -304,8 +329,8 @@ function speakList(items, btn) {
         if (items[i]) cfAudio(items[i].text).catch(() => {});   // 先準備下一句
         if (run0!==ttsRun) return;
         const c = audioCtx(); await c.resume();
-        const s = c.createBufferSource(); s.buffer = ab; s.playbackRate.value = rate; s.connect(c.destination);
-        s.onended = () => { if (asrc===s) { asrc = null; next(); } };
+        const s = c.createBufferSource(); s.buffer = rate===1 ? ab : stretched(ab, rate); s.connect(c.destination);
+        s.onended = () => { if (asrc===s) { asrc = null; rate<1 ? setTimeout(() => { if (run0===ttsRun) next(); }, Math.round(350/rate)) : next(); } };
         asrc = s; s.start(0); return;
       } catch (error) { useCf = false; $('status').textContent = 'Cloudflare 語音暫時不能用（'+(error?.message||error)+'），改用瀏覽器語音'; }
     }
@@ -1336,6 +1361,7 @@ document.addEventListener('visibilitychange', () => {
 for (const [id, def] of [['ttsEngine','cf'],['ttsVoice','thalia'],['ttsRate','1']]) {
   const s = $(id); if (!s) continue;
   s.value = localStorage.getItem(id) || def;
+  if (s.selectedIndex<0) { const v = +localStorage.getItem(id); const o = [...s.options].sort((a, b) => Math.abs(a.value-v) - Math.abs(b.value-v))[0]; s.value = o.value; localStorage.setItem(id, o.value); }
   s.onchange = () => { localStorage.setItem(id, s.value); ttsMem.clear(); };
 }
 if ($('ttsTest')) $('ttsTest').onclick = e => speakList([{text:'The immune system is often described as an army that defends the body.'}], e.currentTarget);
