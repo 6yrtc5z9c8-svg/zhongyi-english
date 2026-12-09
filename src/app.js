@@ -713,7 +713,13 @@ async function renderToday() {
       return [hint, ...parts, showZh];
     };
     // 先用預先寫好的短文（依 960 順序每 35 字兩篇）；沒有的話才請 AI 現寫
-    const ready = key==='g960' ? (extra0?.g960stories || []).filter(s => s.words.some(w => t.terms.includes(w))) : [];
+    // 只顯示今天這批字的短文：依重疊字數挑，重疊太少（多半是昨天的）就不顯示
+    const ready = key!=='g960' ? [] : (() => {
+      const cand = (extra0?.g960stories || []).map(s => ({s, n:s.words.filter(w => t.terms.includes(w)).length})).filter(x => x.n>=5).sort((a, b) => b.n - a.n);
+      const left = new Set(t.terms), pick = [];
+      for (const x of cand) { if (![...left].length || pick.length>=3) break; if (x.s.words.some(w => left.has(w))) { pick.push(x.s); for (const w of x.s.words) left.delete(w); } }
+      return pick.sort((a, b) => a.b - b.b || a.part - b.part);
+    })();
     const loadStory = force => run(async () => {
       if (ready.length && !force) { storyBox.replaceChildren(...showStories(ready)); return ''; }
       storyBox.replaceChildren(el('p',{className:'muted', textContent:'寫文章中，大約 20–40 秒…'}));
