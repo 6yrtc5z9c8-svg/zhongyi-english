@@ -350,7 +350,7 @@ function inline(t) {
   if (i<t.length) out.push(t.slice(i));
   return out;
 }
-const CALLOUT = {'重點':'key','公式':'formula','陷阱':'trap','關聯':'link','重出':'repeat','提示':'tip'};
+const CALLOUT = {'重點':'key','公式':'formula','陷阱':'trap','關聯':'link','重出':'repeat','提示':'tip','解題':'solve','為什麼':'why'};
 function mdRender(md, w) {
   md = md.replace(/^---[\s\S]*?---\n/, '');
   const lines = md.split('\n'), root = el('div',{className:'note'});
@@ -361,6 +361,7 @@ function mdRender(md, w) {
     if (!L.trim()) { i++; continue; }
     if (L.startsWith('## ')) { sec = el('section',{className:'ncard'}, el('h3',{textContent:L.slice(3)})); root.append(sec); i++; continue; }
     if (L.startsWith('### ')) { sec.append(el('h4',{textContent:L.slice(4)})); i++; continue; }
+    if (L.startsWith('#### ')) { sec.append(el('h5',{textContent:L.slice(5)})); i++; continue; }
     let m = L.match(/^!\[(.*?)\]\((.+?)\)/);
     if (m) { const box = el('div',{className:'cimgbox nimg'}, el('img',{className:'cimg', src:m[2], alt:m[1], loading:'lazy'})); box.onclick = () => box.classList.toggle('zoom'); sec.append(box); i++; continue; }
     if (L.startsWith('> ')) {
