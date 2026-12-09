@@ -129,7 +129,7 @@ function shortTitle(title) {
   const n = title.startsWith('GRE') ? 'G'+(a.match(/\d+/)?.[0] || '') : title.startsWith('補充') ? (a.match(/R\d+/)?.[0] || '') : title.startsWith('真題風格') ? (a.match(/E\d+/)?.[0] || '') : p ? String(p.ord+1).padStart(2,'0') : '';
   return (n ? n+' ' : '')+name;
 }
-async function state() {
+async function state(quiet) {
   const info = await api('state');
   info0 = info;
   $('dueCount').textContent = info.reading.due;
@@ -153,7 +153,7 @@ async function state() {
     : '尚未匯入閱讀檔。';
   $('study').hidden = false;
   $('login').hidden = true;
-  if (!$('tab-today').hidden) renderToday();
+  if (!quiet && !$('tab-today').hidden) renderToday();
 }
 let aheadMode = false;
 function refreshStart() {
@@ -701,7 +701,7 @@ async function renderToday() {
               const r = await api('lookup',{word:w.textContent, sentence:sent.trim()});
               gl.replaceChildren(el('span',{lang:'en', textContent:r.term}), speakBtn('🔊', [{text:r.term}]), (r.pos?' '+r.pos:'')+'：'+r.meaning+' ');
               const add = el('button',{className:'secondary add', textContent:'＋ 加入複習'});
-              add.onclick = async ev => { ev.stopPropagation(); add.disabled = true; try { const x = await api('review/add',{book:'短文生字本', term:r.term, meaning:r.meaning, line:sent.trim()}); add.textContent = x.already ? '已在複習範圍' : '已加入 ✓'; state(); } catch (error) { add.textContent = error.message; } };
+              add.onclick = async ev => { ev.stopPropagation(); add.disabled = true; try { const x = await api('review/add',{book:'短文生字本', term:r.term, meaning:r.meaning, line:sent.trim()}); add.textContent = x.already ? '已在複習範圍' : '已加入 ✓'; state(true); } catch (error) { add.textContent = error.message; } };
               gl.append(add);
             } catch (error) { gl.textContent = error.message; }
           };
@@ -725,7 +725,7 @@ async function renderToday() {
     });
     const storyBtn = words0.length && !ready.length ? btn('把今天的字寫成短文', () => loadStory(false), true) : null;
     const storyD = words0.length ? el('details',{className:'more'}, el('summary',{textContent: ready.length ? '讀短文記單字（今天的字寫成 '+ready.length+' 篇）' : '讀短文記單字（'+words0.length+' 字寫成 '+Math.ceil(words0.length/18)+' 篇）'}), storyBox) : null;
-    if (storyD) { if (storyBtn) storyBox.append(storyBtn); storyD.ontoggle = () => { if (storyD.open && (ready.length || g.today.story) && storyBox.children.length<=1) loadStory(false); }; }
+    if (storyD) { if (storyBtn) storyBox.append(storyBtn); if (storyOpen[key]===today0()) { storyD.open = true; } storyD.addEventListener('toggle', () => { storyOpen[key] = storyD.open ? today0() : ''; }); storyD.ontoggle = () => { if (storyD.open && (ready.length || g.today.story) && storyBox.children.length<=1) loadStory(false); }; }
     nodes.push(card(step+'｜'+label+(t.finished && !dueN ? ' ✓' : ''),
       el('p',{className:'muted', textContent: tip+'還剩 '+left+' 字沒背。'}), revBtn || '', storyD || '', list, fin, el('details',{className:'adj'}, el('summary',{textContent:'調整份量（通常不用動，程式會依階段自動設定）'}), per)));
   };
@@ -1108,6 +1108,7 @@ reader.onclick = async event => {
   } catch (error) { if (seq===lookupSeq) g.textContent = word+'：'+error.message; }
 };
 let revFrom = '';
+const storyOpen = {};   // 短文展開狀態：重畫今日頁時保持展開
 function toast(msg) { const t = el('div',{className:'toast', textContent:msg}); document.body.append(t); setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3200); }
 function startReview(title) {
   markStep(title, 'review', 1);
