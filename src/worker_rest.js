@@ -310,6 +310,15 @@ export default {
         if (!r.ok) return json({error:'試題來源暫時抓不到（'+r.status+'）'},502);
         return new Response(r.body, {headers:{'Content-Type':'application/pdf','Cache-Control':'private, max-age=86400'}});
       }
+      if (request.method === 'GET' && url.pathname === '/api/reading/diag') {
+        // 檢查到期字的來源（唯讀）
+        const now = Date.now();
+        const byBox = (await db.prepare('SELECT box, count(*) AS n, min(updated) AS first, max(updated) AS last FROM reading_progress WHERE due<=? GROUP BY box').bind(now).all()).results;
+        const byDay = (await db.prepare("SELECT date(updated/1000,'unixepoch','+8 hours') AS d, count(*) AS n FROM reading_progress WHERE due<=? GROUP BY d ORDER BY d").bind(now).all()).results;
+        const answered = (await db.prepare('SELECT count(*) AS n FROM reading_progress p WHERE due<=? AND EXISTS (SELECT 1 FROM questions q JOIN attempts a ON a.id=q.id WHERE q.term=p.term)').bind(now).first()).n;
+        const books = (await db.prepare("SELECT rw.passage, count(DISTINCT p.term) AS n FROM reading_progress p JOIN reading_words rw ON rw.exam=p.term WHERE p.due<=? GROUP BY rw.passage ORDER BY n DESC LIMIT 12").bind(now).all()).results;
+        return json({byBox, byDay, answered, books});
+      }
       if (request.method === 'POST' && url.pathname === '/api/reading/unseed') {
         // 舊版攤平時把「還沒開始學的字」也排進複習；清掉這些（沒作答過、沒加星、不在單字本），讓它們回到各篇文章裡再學
         const r = await db.prepare(`DELETE FROM reading_progress WHERE box=0
