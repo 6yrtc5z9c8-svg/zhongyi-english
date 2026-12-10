@@ -598,13 +598,13 @@ async function renderToday() {
     if (p.rev.date!==today0()) { p.rev = {date:today0(), i:(p.rev.date ? (p.rev.i + 2) % exPass.length : p.rev.i||0), done:[]}; savePlan(p); }
     const two = [exPass[p.rev.i % exPass.length], exPass[(p.rev.i+1) % exPass.length]].filter((t, k, a) => a.indexOf(t)===k);
     const rows = two.map(t => {
-      const ok = p.rev.done.includes(t), n = dueOf(t);
-      const go = btn(ok ? '再練一次' : '開始', () => { const q = loadPlan(); (q.rev ??= {done:[]}).done = [...new Set([...(q.rev.done||[]), t])]; savePlan(q); startReview(t); }, ok);
+      const ok = p.rev.done.includes(t) && (pcount(t)>=PER_PASSAGE || !dueOf(t)), n = Math.min(dueOf(t), Math.max(0, PER_PASSAGE - pcount(t)));
+      const go = ok ? el('span',{className:'muted', textContent:'今天完成'}) : btn('開始', () => { const q = loadPlan(); (q.rev ??= {done:[]}).done = [...new Set([...(q.rev.done||[]), t])]; savePlan(q); startReview(t); });
       const read = el('a',{href:'#', textContent:'看原文'}); read.onclick = e => { e.preventDefault(); openPassage(t); };
-      return el('div',{className:'trow'+(ok?' ok':'')}, el('span',{textContent:(ok?'✓ ':'')+shortTitle(t)}), el('small',{className:'muted'}, (n ? '今天到期 '+n+' 字・' : '')+'練這篇的考題字・', read), go);
+      return el('div',{className:'trow'+(ok?' ok':'')}, el('span',{textContent:(ok?'✓ ':'')+shortTitle(t)}), el('small',{className:'muted'}, (n ? '今天練 '+n+' 字・' : '')+'練這篇的考題字・', read), go);
     });
-    nodes.push(card('第 1 步｜今天的兩篇：複習文章裡的重要單字'+(two.every(t => p.rev.done.includes(t)) ? ' ✓' : ''), ...rows,
-      el('p',{className:'muted', textContent:'每天輪兩篇歷屆閱讀文章（共 '+exPass.length+' 篇，約 '+Math.ceil(exPass.length/2)+' 天一輪），只練文章裡對到考題的字。'})));
+    nodes.push(card('第 1 步｜今天的兩篇：複習文章裡的重要單字'+(two.every(t => p.rev.done.includes(t) && (pcount(t)>=PER_PASSAGE || !dueOf(t))) ? ' ✓' : ''), ...rows,
+      el('p',{className:'muted', textContent:'每天輪兩篇歷屆閱讀文章（共 '+exPass.length+' 篇，約 '+Math.ceil(exPass.length/2)+' 天一輪），每篇只練 '+PER_PASSAGE+' 個對到考題的字。'})));
   }
   // 文法：每天 5 題（錯的 3 天後再出）
   if (extra0?.grammar?.items?.length) {
@@ -1139,6 +1139,11 @@ reader.onclick = async event => {
   } catch (error) { if (seq===lookupSeq) g.textContent = word+'：'+error.message; }
 };
 let revFrom = '';
+// 文章複習：每篇每天最多 5 個字（單字本不受限）
+const PER_PASSAGE = 5, BOOK_TITLES = ['歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本'];
+const pcKey = t => 'pc:'+today0()+':'+t;
+const pcount = t => +(localStorage.getItem(pcKey(t)) || 0);
+const capped = t => t && !BOOK_TITLES.includes(t);
 const storyOpen = {};   // 短文展開狀態：重畫今日頁時保持展開
 function toast(msg) { const t = el('div',{className:'toast', textContent:msg}); document.body.append(t); setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3200); }
 function startReview(title) {
@@ -1234,6 +1239,10 @@ async function reading() {
   try {
     // 提前複習一輪最多 20 字，做完就結束，不會一直出題
     if (aheadMode && revDone>=20) throw new Error('沒有到期');
+    if (capped(passage) && pcount(passage)>=PER_PASSAGE) {
+      if (!revDone) { const from = revFrom || 'today'; revFrom = ''; $('reading').hidden = true; $('question').hidden = true; show(from); window.scrollTo(0,0); toast(shortTitle(passage)+'｜今天的 '+PER_PASSAGE+' 個字已經練完了'); return ''; }
+      throw new Error('沒有到期');
+    }
     item = await api('reading/question',{passage:passage || null, ahead:aheadMode});
   }
   catch (error) {
@@ -1276,7 +1285,7 @@ async function reading() {
   curTerm = item.term; curPassage = item.passage; curItem = item; answered = false; gloss.textContent = '';
   $('readingFeedback').textContent = '';
   $('next').hidden = true;
-  choices($('readingOptions'), $('readingFeedback'), item.id, item.options, r => { $('next').hidden = false; answered = true; revDone++; if (r && (r.correct || r.answer===r.choice)) revRight++; });
+  choices($('readingOptions'), $('readingFeedback'), item.id, item.options, r => { $('next').hidden = false; answered = true; revDone++; if (capped(passage)) localStorage.setItem(pcKey(passage), pcount(passage)+1); if (r && (r.correct || r.answer===r.choice)) revRight++; });
   for (const button of $('readingOptions').children) button.lang = item.mode==='cloze' ? 'en' : 'zh-Hant';
   $('reading').hidden = false;
   $('reading').scrollIntoView({behavior:'smooth', block:'start'});
