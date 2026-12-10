@@ -491,6 +491,20 @@ function mergePlan(a, b) {
   for (const [t, d] of Object.entries(out.done)) if (d.skip===1) delete out.done[t];
   if (b.rev?.date && (!a.rev?.date || b.rev.date>a.rev.date)) out.rev = b.rev;
   else if (a.rev && b.rev && a.rev.date===b.rev.date) out.rev = {...a.rev, done:[...new Set([...(a.rev.done||[]), ...(b.rev.done||[])])]};
+  // 文法：同一天以作答較多的那份為準（兩台裝置各自開的題組不會互相蓋掉）
+  if (a.gram || b.gram) {
+    const ga = a.gram || {}, gb = b.gram || {}, na = Object.keys(ga.ans||{}).length, nb = Object.keys(gb.ans||{}).length;
+    const base = (ga.date||'') > (gb.date||'') ? ga : (gb.date||'') > (ga.date||'') ? gb : (nb > na ? gb : ga);
+    const other = base===ga ? gb : ga;
+    out.gram = {...base, seen:[...new Set([...(ga.seen||[]), ...(gb.seen||[])])], wrong:{...(other.wrong||{}), ...(base.wrong||{})}};
+    if (other.date===base.date && JSON.stringify(other.ids)===JSON.stringify(base.ids)) out.gram.ans = {...(other.ans||{}), ...(base.ans||{})};
+  }
+  // 文章每天練了幾個字：取兩邊較大的
+  if (a.pc || b.pc) {
+    const pa = a.pc || {}, pb = b.pc || {};
+    if ((pa.date||'') !== (pb.date||'')) out.pc = (pa.date||'') > (pb.date||'') ? pa : pb;
+    else { const n = {...(pb.n||{})}; for (const [t, v] of Object.entries(pa.n||{})) n[t] = Math.max(v, n[t]||0); out.pc = {date:pa.date, n}; }
+  }
   return out;
 }
 let planSynced = false;
@@ -1142,8 +1156,9 @@ reader.onclick = async event => {
 let revFrom = '';
 // 文章複習：每篇每天最多 5 個字（單字本不受限）
 const PER_PASSAGE = 5, BOOK_TITLES = ['歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本'];
-const pcKey = t => 'pc:'+today0()+':'+t;
-const pcount = t => +(localStorage.getItem(pcKey(t)) || 0);
+// 每篇今天練了幾個字：存在進度裡，手機和電腦會同步
+const pcount = t => { const pc = loadPlan().pc; return pc?.date===today0() ? (pc.n?.[t] || 0) : 0; };
+function pcInc(t) { const p = loadPlan(); if (p.pc?.date!==today0()) p.pc = {date:today0(), n:{}}; p.pc.n[t] = (p.pc.n[t] || 0) + 1; savePlan(p); }
 const capped = t => t && !BOOK_TITLES.includes(t);
 function capDue(t, due) { return capped(t) ? Math.min(due, Math.max(0, PER_PASSAGE - pcount(t))) : due; }
 const storyOpen = {};   // 短文展開狀態：重畫今日頁時保持展開
@@ -1287,7 +1302,7 @@ async function reading() {
   curTerm = item.term; curPassage = item.passage; curItem = item; answered = false; gloss.textContent = '';
   $('readingFeedback').textContent = '';
   $('next').hidden = true;
-  choices($('readingOptions'), $('readingFeedback'), item.id, item.options, r => { $('next').hidden = false; answered = true; revDone++; if (capped(passage)) localStorage.setItem(pcKey(passage), pcount(passage)+1); if (r && (r.correct || r.answer===r.choice)) revRight++; });
+  choices($('readingOptions'), $('readingFeedback'), item.id, item.options, r => { $('next').hidden = false; answered = true; revDone++; if (capped(passage)) pcInc(passage); if (r && (r.correct || r.answer===r.choice)) revRight++; });
   for (const button of $('readingOptions').children) button.lang = item.mode==='cloze' ? 'en' : 'zh-Hant';
   $('reading').hidden = false;
   $('reading').scrollIntoView({behavior:'smooth', block:'start'});
@@ -1376,3 +1391,20 @@ for (const [id, def] of [['ttsEngine','cf'],['ttsVoice','thalia'],['ttsRate','1'
   s.onchange = () => { localStorage.setItem(id, s.value); ttsMem.clear(); };
 }
 if ($('ttsTest')) $('ttsTest').onclick = e => speakList([{text:'The immune system is often described as an army that defends the body.'}], e.currentTarget);
+
+// 回到這個 App 時重新同步（手機切回來就會看到電腦上做的進度）
+let lastSync = Date.now();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState!=='visible' || !info0 || Date.now()-lastSync < 20000) return;
+  lastSync = Date.now();
+  state().catch(() => {});
+});
+// 舊版把「今天練了幾個字」存在這台裝置：搬進進度裡一起同步
+try {
+  const pre = 'pc:'+today0()+':', p = loadPlan(); let moved = false;
+  for (const k of Object.keys(localStorage)) if (k.startsWith('pc:')) {
+    if (k.startsWith(pre)) { if (p.pc?.date!==today0()) p.pc = {date:today0(), n:{}}; const t = k.slice(pre.length); p.pc.n[t] = Math.max(p.pc.n[t]||0, +localStorage.getItem(k)||0); moved = true; }
+    localStorage.removeItem(k);
+  }
+  if (moved) savePlan(p);
+} catch {}
