@@ -139,11 +139,11 @@ async function state(quiet) {
   $('wrongWords').textContent = info.wrong.join('、') || '目前沒有答錯待加強的單字。';
   wrongSet = new Set(info.wrong.map(w => w.toLowerCase()));
   const ps = $('passage'), chosen = ps.value;
-  ps.replaceChildren(...info.passages.map(p => new Option(shortTitle(p.title)+' · 今日 '+p.due, p.title)));
+  ps.replaceChildren(...info.passages.map(p => new Option(shortTitle(p.title)+' · 今日 '+capDue(p.title, p.due), p.title)));
   if (info.passages.some(p => p.title===chosen)) ps.value = chosen;
   const sc = $('scope'), was = sc.value;
   const g1 = el('optgroup',{label:'閱讀複習（間隔重複）'}, new Option('全部文章 · 今日到期 '+info.reading.due, 'r:'),
-    ...info.passages.map(p => new Option(shortTitle(p.title)+' · 今日 '+p.due, 'r:'+p.title)));
+    ...info.passages.map(p => new Option(shortTitle(p.title)+' · 今日 '+capDue(p.title, p.due), 'r:'+p.title)));
   const g2 = el('optgroup',{label:'分類加練（AI 克漏字）'}, ...CATS.map(([k,n]) => new Option(n, 'q:'+k)));
   sc.replaceChildren(g1, g2);
   sc.value = was && [...sc.options].some(o => o.value===was) ? was : 'r:';
@@ -160,8 +160,9 @@ function refreshStart() {
   const v = $('scope').value;
   aheadMode = false;
   if (v.startsWith('r:')) {
-    const t = v.slice(2), p = info0?.passages.find(x => x.title===t), due = p ? p.due : info0?.reading.due || 0;
-    aheadMode = !due;
+    const t = v.slice(2), p = info0?.passages.find(x => x.title===t), due = p ? capDue(t, p.due) : info0?.reading.due || 0;
+    aheadMode = !due && !(capped(t) && pcount(t)>=PER_PASSAGE);
+    if (capped(t) && pcount(t)>=PER_PASSAGE) { $('start').textContent = '今天這篇完成了'; $('scopeNote').textContent = '每篇每天練 '+PER_PASSAGE+' 個字，明天再繼續。'; return; }
     $('start').textContent = due ? '複習 '+due+' 字' : '提前複習';
     $('scopeNote').textContent = due ? '' : '今天這個範圍沒有到期的字，可以提前複習。';
   } else {
@@ -520,7 +521,7 @@ const SECN = {vocab:'單字', grammar:'文法', cloze:'克漏字', discourse:'�
 function stepsFor(title) {
   const c = extra0?.cloze || {}, cz = c[title];
   return [cz?.cloze?.length && ['cloze','克漏字','先不看原文，直接作答'], cz?.insert && ['insert','篇章結構','把抽掉的句子放回去'],
-    ['read','精讀全文','點字看意思、點句子看翻譯；有題目的做完最後 5 題'], ['review','複習這篇的字','把這篇的生字練一輪']].filter(Boolean);
+    ['read','精讀全文','點字看意思、點句子看翻譯；有題目的做完最後 5 題'], ['review','複習這篇的字','練這篇的 5 個重要字']].filter(Boolean);
 }
 let quietRead = false;
 async function openPassage(title, then) {
@@ -1144,6 +1145,7 @@ const PER_PASSAGE = 5, BOOK_TITLES = ['歷屆錯字本','GRE 960 單字本','中
 const pcKey = t => 'pc:'+today0()+':'+t;
 const pcount = t => +(localStorage.getItem(pcKey(t)) || 0);
 const capped = t => t && !BOOK_TITLES.includes(t);
+function capDue(t, due) { return capped(t) ? Math.min(due, Math.max(0, PER_PASSAGE - pcount(t))) : due; }
 const storyOpen = {};   // 短文展開狀態：重畫今日頁時保持展開
 function toast(msg) { const t = el('div',{className:'toast', textContent:msg}); document.body.append(t); setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3200); }
 function startReview(title) {
