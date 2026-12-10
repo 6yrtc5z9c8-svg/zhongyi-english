@@ -1285,17 +1285,21 @@ async function reading() {
   $('revDone')?.remove();
   $('question').hidden = true;
   // 單字本沒有原句（只有「字：中文」），第 2 階其實是看中文選英文
+  // 單字本的句子只有「字：中文」：問字義時只顯示英文字，不能把答案露出來
+  if (item.mode!=='cloze' && /^[^：:]{1,80}[：:]/.test(item.sentence||'') && (item.sentence||'').split(/[：:]/)[0].trim().toLowerCase()===String(item.term||'').toLowerCase()) item.sentence = item.sentence.split(/[：:]/)[0].trim();
   const zh2en = item.mode==='cloze' && /^\s*____\s*[：:]/.test(item.sentence||'');
   if (zh2en) item.prompt = '看中文，選出對應的英文字';
   $('where').textContent = [zh2en ? '看中文選字' : stageNames[item.stage], shortTitle(item.passage), item.para, !zh2en && item.no ? '第 '+item.no+' 句' : '', item.tier && (item.tier==='GRE' ? 'GRE 字' : item.tier==='★' ? '筆記重點' : '中國醫 '+item.tier), item.star && '★'].filter(Boolean).join(' · ');
-  $('before').textContent = item.before;
-  $('after').textContent = item.after;
+  // 單字本的前後句是別的字和它的中文，可能剛好是選項，所以不顯示
+  const isBook = BOOK_TITLES.includes(item.passage);
+  $('before').textContent = isBook ? '' : item.before;
+  $('after').textContent = isBook ? '' : item.after;
   if (item.mode==='cloze') {
     blank($('target'), item.sentence);
     $('prompt').textContent = item.prompt;
   } else {
     highlight($('target'), item.sentence, item.term);
-    $('prompt').replaceChildren('文中 ', el('strong',{textContent:item.term, lang:'en'}), (item.pos?'（'+item.pos+'）':'')+' 的意思最接近？');
+    $('prompt').replaceChildren(isBook ? '' : '文中 ', el('strong',{textContent:item.term, lang:'en'}), (item.pos?'（'+item.pos+'）':'')+(isBook ? ' 的意思是？' : ' 的意思最接近？'));
   }
   $('note').textContent = item.note || '';
   for (const id of ['before','target','after']) wordify($(id));
