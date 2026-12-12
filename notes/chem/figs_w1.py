@@ -121,3 +121,51 @@ def ladder(top,title,data,lo,hi):
 ladder(H-.8,'106-39 沸點：低 → 高',[('Ne',-246,'只有分散力・最輕',GRAY),('C₂H₆',-89,'分散力',GRAY),('CH₃OH',65,'氫鍵',BLUE),('KNO₃',400,'離子鍵',RED)],-260,420)
 ladder(H-7.9,'108-44 沸點：低 → 高',[('HCOOCH₃ 甲酸甲酯',32,'無 O–H，不能互相氫鍵',GRAY),('CH₃CH₂CH₂OH 丙醇',97,'一個 O–H',BLUE),('CH₃COOH 乙酸',118,'兩分子成對氫鍵',BLUE),('CH₃CONH₂ 乙醯胺',221,'兩個 N–H + 強極性 C=O',RED)],0,230)
 save(f,'bp')
+
+# 7 玻恩–哈伯循環 NaCl
+f,ax=fig(7.4); H=7.4*10/5.2
+ax.text(5,H-.8,'玻恩–哈伯循環：NaCl 的晶格能（kJ/mol）',ha='center',fontsize=14.5,color=G,fontweight='bold')
+lv={'base':3.2,'sub':5.0,'diss':6.6,'ion':11.6,'ea':9.0}
+def lvl(x1,x2,y,lab,c=INK,side='r'):
+    ax.plot([x1,x2],[y,y],color=c,lw=2.4)
+    ax.text(x2+.15 if side=='r' else x1-.15,y,lab,va='center',ha='left' if side=='r' else 'right',fontsize=12.5,color=c)
+def arr(x,y1,y2,lab,c,ly=None):
+    ax.annotate('',xy=(x,y2),xytext=(x,y1),arrowprops=dict(arrowstyle='->',color=c,lw=2.2))
+    ax.text(x+.18,(y1+y2)/2 if ly is None else ly,lab,va='center',fontsize=12,color=c,bbox=dict(fc='white',ec='none',pad=1))
+lvl(.4,2.6,lv['base'],'Na(s) + ½Cl₂(g)')
+lvl(.4,2.6,lv['sub'],'Na(g) + ½Cl₂(g)')
+lvl(.4,2.6,lv['diss'],'Na(g) + Cl(g)')
+lvl(.4,2.6,lv['ion'],'Na⁺(g) + e⁻ + Cl(g)')
+lvl(.4,2.6,lv['ea'],'Na⁺(g) + Cl⁻(g)')
+lvl(.4,2.6,1.0,'NaCl(s)',RED)
+arr(.9,lv['base'],lv['sub'],'① 昇華 +108',BLUE)
+arr(.9,lv['sub'],lv['diss'],'② ½ 解離 +122',BLUE)
+arr(.9,lv['diss'],lv['ion'],'③ 游離能 +496',BLUE,ly=7.8)
+arr(5.9,lv['ion'],lv['ea'],'④ 電子親和力 −349',G)
+ax.plot([2.6,5.9],[lv['ion'],lv['ion']],color='#ccc',lw=1,ls=':')
+ax.plot([2.6,7.3],[lv['ea'],lv['ea']],color='#ccc',lw=1,ls=':')
+arr(7.3,lv['ea'],1.0,'⑤ 晶格形成 U = ?',RED)
+ax.plot([2.6,7.3],[1.0,1.0],color='#ccc',lw=1,ls=':')
+arr(4.3,lv['base'],1.0,'生成熱\n−411',GOLD)
+ax.text(5,-.0+.25,'−411 = 108 + 122 + 496 − 349 + U　→　U = −788',ha='center',fontsize=12.5,color=G)
+ax.set_ylim(-.2,H)
+save(f,'bornhaber')
+
+# 8 σ 與 π、混成
+f,ax=fig(7.6); H=7.6*10/5.2
+from matplotlib.patches import Ellipse
+ax.text(5,H-.8,'σ 鍵：頭對頭重疊（沿鍵軸）',ha='center',fontsize=14,color=G,fontweight='bold')
+y=H-2.6
+ax.add_patch(Ellipse((3.6,y),2.6,1.2,fc=BLUE,alpha=.35,ec=BLUE)); ax.add_patch(Ellipse((6.4,y),2.6,1.2,fc=BLUE,alpha=.35,ec=BLUE))
+ax.plot([1.5,8.5],[y,y],color=GRAY,lw=1,ls='--'); atom(ax,3.0,y,'C',fs=16); atom(ax,7.0,y,'C',fs=16)
+ax.text(5,y-1.25,'重疊最多、最強；可以自由旋轉',ha='center',fontsize=13,color=INK)
+ax.text(5,H-5.4,'π 鍵：肩並肩重疊（鍵軸上下）',ha='center',fontsize=14,color=GOLD,fontweight='bold')
+y=H-7.4
+for x in [3.6,6.4]:
+    ax.add_patch(Ellipse((x,y+.85),.9,1.5,fc=GOLDL,alpha=.55,ec=GOLD)); ax.add_patch(Ellipse((x,y-.85),.9,1.5,fc=GOLDL,alpha=.55,ec=GOLD))
+ax.plot([1.5,8.5],[y,y],color=GRAY,lw=1,ls='--'); ax.plot([3.6,6.4],[y,y],color=INK,lw=2); atom(ax,3.6,y,'C',fs=15); atom(ax,6.4,y,'C',fs=15)
+ax.plot([3.85,6.15],[y+1.25,y+1.25],color=GOLD,lw=1.4,ls=':'); ax.plot([3.85,6.15],[y-1.25,y-1.25],color=GOLD,lw=1.4,ls=':')
+ax.text(5,y-2.2,'重疊較少、較弱；一轉就斷 → 雙鍵不能旋轉（順反異構）',ha='center',fontsize=12.5,color=INK)
+ax.text(5,1.6,'單鍵 = 1σ　雙鍵 = 1σ + 1π　參鍵 = 1σ + 2π',ha='center',fontsize=13.5,color=G,fontweight='bold')
+ax.text(5,.7,'π 鍵一定要先有 σ 鍵才會形成',ha='center',fontsize=12.5,color=GRAY)
+save(f,'sigmapi')
