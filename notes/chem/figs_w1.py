@@ -169,3 +169,23 @@ ax.text(5,y-2.2,'重疊較少、較弱；一轉就斷 → 雙鍵不能旋轉（�
 ax.text(5,1.6,'單鍵 = 1σ　雙鍵 = 1σ + 1π　參鍵 = 1σ + 2π',ha='center',fontsize=13.5,color=G,fontweight='bold')
 ax.text(5,.7,'π 鍵一定要先有 σ 鍵才會形成',ha='center',fontsize=12.5,color=GRAY)
 save(f,'sigmapi')
+
+# 9 相圖：水與 CO2
+f,ax0=fig(9.6); ax0.axis('off'); H=9.6*10/5.2
+ax0.text(5,H-.7,'相圖（示意，不按比例）',ha='center',fontsize=14.5,color=G,fontweight='bold')
+def phase(rect,title,neg,tp,cp,one_atm_note,tlabel,clabel):
+    a=f.add_axes(rect); a.set_xlim(0,10); a.set_ylim(0,10)
+    for s in ['top','right']: a.spines[s].set_visible(False)
+    a.set_xticks([]); a.set_yticks([]); a.set_xlabel('溫度 →',fontsize=13); a.set_ylabel('壓力 →',fontsize=13)
+    t=np.linspace(.3,tp[0],50); a.plot(t,tp[1]*np.exp((t-tp[0])*.55),color=BLUE,lw=2.4)
+    t=np.linspace(tp[0],cp[0],50); a.plot(t,tp[1]+(cp[1]-tp[1])*((t-tp[0])/(cp[0]-tp[0]))**1.6,color=RED,lw=2.4)
+    x2=tp[0]-0.9 if neg else tp[0]+1.3; a.plot([tp[0],x2],[tp[1],9.6],color=G,lw=2.4)
+    a.plot(*tp,'o',color=GOLD,ms=9); a.plot(*cp,'o',color=GOLD,ms=9)
+    a.text(tp[0]+.25,tp[1]-.75,tlabel,fontsize=12,color=GOLD); a.text(cp[0]-1.4,cp[1]+.45,clabel,fontsize=12,color=GOLD)
+    a.text(1.0,7.5,'固',fontsize=18,color=INK); a.text(tp[0]+1.6,7.2,'液',fontsize=18,color=INK); a.text(7.6,1.6,'氣',fontsize=18,color=INK)
+    a.set_title(title,fontsize=14,color=G,pad=6)
+    if one_atm_note:
+        y=one_atm_note; a.axhline(y,color=GRAY,ls='--',lw=1); a.text(9.9,y+.2,'1 atm',ha='right',fontsize=11,color=GRAY)
+phase([.13,.53,.82,.38],'水：固液線往左傾（加壓使冰融化）',True,(3.0,1.2),(8.3,8.2),3.0,'三相點 0.01 °C','臨界點 374 °C')
+phase([.13,.06,.82,.38],'CO₂：1 atm 在三相點下方 → 直接昇華',False,(3.6,4.2),(8.0,8.6),2.2,'三相點 5.1 atm','臨界點 31 °C')
+save(f,'phase')
