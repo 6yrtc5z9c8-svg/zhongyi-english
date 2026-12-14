@@ -4,7 +4,7 @@ fs.mkdirSync('dist', {recursive: true});
 for (const sub of ['chem','bio']) { const dir = 'notes/'+sub, notes = {};
   for (const f of fs.readdirSync(dir).filter(f => /^w\d+\.md$/.test(f))) notes[f.match(/\d+/)[0]] = fs.readFileSync(dir+'/'+f, 'utf8');
   fs.writeFileSync('src/'+sub+'-notes.json', JSON.stringify(notes)); }
-const files = [['/','index.html'],['/app.js','app.js'],['/xlsx.js','xlsx.js'],['/docx.js','docx.js'],['/style.css','style.css'],['/extra.json','extra.json'],['/bio.js','bio.js'],['/bio-data.json','bio-data.json'],['/chem.js','chem.js'],['/chem-data.json','chem-data.json'],['/chem-notes.json','chem-notes.json'],['/bio-notes.json','bio-notes.json']];
+const files = [['/','index.html'],['/app.js','app.js'],['/xlsx.js','xlsx.js'],['/docx.js','docx.js'],['/style.css','style.css'],['/extra.json','extra.json'],['/bio.js','bio.js'],['/bio-data.json','bio-data.json'],['/chem.js','chem.js'],['/chem-data.json','chem-data.json'],['/chem-notes.json','chem-notes.json'],['/chem-quiz.json','chem-quiz.json'],['/bio-notes.json','bio-notes.json']];
 const manifest = '{"name": "後中醫", "short_name": "後中醫", "start_url": "/", "display": "standalone", "lang": "zh-Hant", "background_color": "#f5f1e8", "theme_color": "#f5f1e8", "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}\n';
 let out = 'const assets={\n';
 for (const [k,f] of files) {

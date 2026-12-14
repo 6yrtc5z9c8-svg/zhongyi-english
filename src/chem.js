@@ -23,13 +23,16 @@ let D = null, prog = new Map(), last = new Map(), loaded = false;
 const PK = c => 'chem|'+c;
 const T = c => D.tmap.get(c);
 const byTopic = c => D.questions.filter(q => q.c===c);
-const yname = q => q.y+' 年第 '+q.n+' 題';
+const QZ = ['','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十'];
+const qlab = q => q.quiz ? '隨堂'+q.quiz+'-'+q.n : q.y+'-'+q.n;
+const yname = q => q.quiz ? '李鉌隨堂測驗（'+QZ[q.quiz]+'）第 '+q.n+' 題'+(q.src && q.src!=='—' ? '・原題 '+q.src : '') : q.y+' 年第 '+q.n+' 題';
 async function load() {
   if (!D) {
     D = await (await fetch('/chem-data.json')).json();
     D.notes = await (await fetch('/chem-notes.json')).json();
+    D.quiz = await (await fetch('/chem-quiz.json')).json();
     D.tmap = new Map(D.topics.map(([c, part, name, book]) => [c, {c, part, book, u:book.split(' ')[1], name:book.split(' ')[1]+' '+name}]));
-    D.byId = new Map(D.questions.map(q => [q.id, q]));
+    D.byId = new Map(D.questions.concat(D.quiz.questions).map(q => [q.id, q]));
     D.qrep = new Map();
     for (const [n, ids] of D.repeats) for (const i of ids) { if (!D.qrep.has(i)) D.qrep.set(i, []); D.qrep.get(i).push(n); }
     D.nrx = D.nr.r.map(([n, name, how, what, ex, note, inT, ch]) => { const qs = [...new Set(ex.map(([i]) => i))]; return {n, name, how, what, ex, note, inT, ch, k:'nr|'+n, qs, cnt:qs.length, ys:[...new Set(qs.map(i => +i.slice(0, 3)))].sort((a, b) => a-b)}; });
@@ -120,6 +123,7 @@ function renderPlan() {
     d.append(el('summary',{}, el('strong',{textContent:'第 '+w.w+' 週 · '+w.title}), el('small',{className:'muted', textContent:'  '+w.from+'–'+w.to+(w.w===cw ? ' · 本週' : '')+(allDone ? ' · ✓' : '')})));
     const G = D.guide.weeks[w.w] || {unit:{}, also:[]};
     if (D.notes[w.w]) d.append(btn('本週筆記', () => openNote(w.w), 'wide'));
+    for (const z of D.quiz.quizzes.filter(z => z.week===w.w)) d.append(btn(z.title+'（'+D.quiz.questions.filter(q => q.quiz===z.no).length+' 題）', () => startPractice(D.quiz.questions.filter(q => q.quiz===z.no), z.title), 'wide secondary'));
     if (G.why) d.append(el('div',{className:'guide'}, el('strong',{textContent:'為什麼這樣排　'}), G.why));
     const unitRow = c => { const r = topicRow(c); if (G.unit[c]) r.append(el('p',{className:'unote', textContent:G.unit[c]})); return r; };
     if (w.gr!=='—') d.append(el('p',{className:'bread', textContent:'普化：'+w.gr}));
@@ -158,7 +162,7 @@ let P = null, mode = 'topic', timer = 0;
 function renderDrill() {
   if (P) { $('csetup').hidden = true; $('cq').hidden = false; return; }
   $('csetup').hidden = false; $('cq').hidden = true;
-  put($('cmode'), ...[['topic','依單元'],['con','依考點'],['theme','跨章主題'],['rep','重複題型'],['year','依年度'],['week','依週次'],['mock','整年模擬考'],['review','本週複習']].map(([k,n]) => btn(n, () => { mode = k; renderDrill(); }, 'chip'+(k===mode ? ' on' : ''))));
+  put($('cmode'), ...[['topic','依單元'],['con','依考點'],['theme','跨章主題'],['rep','重複題型'],['year','依年度'],['week','依週次'],['mock','整年模擬考'],['review','本週複習'],['quiz','隨堂測驗']].map(([k,n]) => btn(n, () => { mode = k; renderDrill(); }, 'chip'+(k===mode ? ' on' : ''))));
   const sel = $('cpick'), was = sel.dataset.mode===mode ? sel.value : '';
   sel.dataset.mode = mode; sel.replaceChildren();
   if (mode==='topic') {
@@ -172,6 +176,8 @@ function renderDrill() {
     sel.append(new Option('普化全部重複題型（'+repeatQs('普化').length+' 題）', '*普化'));
     sel.append(new Option('有機全部重複題型（'+repeatQs('有機').length+' 題）', '*有機'));
     for (const [n, ids] of D.repeats) sel.append(new Option(n+'（'+ids.length+' 題）', n));
+  } else if (mode==='quiz') {
+    for (const z of D.quiz.quizzes) sel.append(new Option(z.title+' · '+z.range+'（'+D.quiz.questions.filter(q => q.quiz===z.no).length+' 題）', z.no));
   } else if (mode==='review') {
     sel.append(new Option('12 題', '12')); sel.append(new Option('20 題', '20'));
   } else if (mode==='week') {
@@ -185,6 +191,7 @@ function renderDrill() {
   $('cnote').textContent = mode==='review' ? '從前幾週抽題，間隔逐漸拉長（上週、兩週前、四週前、八週前），優先抽答錯的題和重複題型。'
     : mode==='mock' ? '照題號作答，交卷後才對答案。110 年起四選一、答對 +2、答錯 −0.7；109 年以前五選一、不倒扣。沒有官方答案的年度，交卷後逐題自評。'
     : mode==='theme' ? (t => t ? t[2] : '')(D.themes.find(t => t[0]===($('cpick').value || '').split('|')[0]))
+    : mode==='quiz' ? '李鉌老師的隨堂測驗，題目照講義抄成文字（有圖的題目附原圖或文字描述）。對應週次的計畫頁也有入口。'
     : mode==='rep' ? '同一種題型在不同年度重複出現的題目，依題型人工歸組。'
     : mode==='con' ? '依「考點」分組，後面數字是考過的年度。考過越多年的越要熟。' : '';
   $('cgo').textContent = mode==='mock' ? '開始模擬考' : '開始';
@@ -197,6 +204,7 @@ $('cgo').onclick = () => {
   if (mode==='con') { list = D.con.find(c => c[0]===v)[1].map(i => D.byId.get(i)).sort((a, b) => b.y-a.y || a.n-b.n); title = v; }
   if (mode==='theme') ({list, title} = themeQs(v));
   if (mode==='rep') { if (v[0]==='*') { list = repeatQs(v.slice(1)); title = v.slice(1)+'重複題型'; } else { list = D.repeats.find(r => r[0]===v)[1].map(i => D.byId.get(i)).sort((a, b) => b.y-a.y || a.n-b.n); title = v; } }
+  if (mode==='quiz') { const z = D.quiz.quizzes.find(x => String(x.no)===v); list = D.quiz.questions.filter(q => q.quiz===z.no); title = z.title; }
   if (mode==='week') { const w = D.weeks.find(x => String(x.w)===v); list = w.g.concat(w.o).flatMap(byTopic); title = '第 '+w.w+' 週'; }
   if (mode==='year' || mode==='mock') { list = D.questions.filter(q => String(q.y)===v); title = v+' 年'; }
   if (mode==='mock') return startPractice(list, v+' 年模擬考', 'mock');
@@ -226,6 +234,9 @@ async function record(items, m) {
   } catch (error) { say('作答沒有存到：'+error.message); }
 }
 function qimg(q) {
+  if (q.t) return el('div',{className:'qtext'}, ...q.t.split('\n').map(l => el('p',{textContent:l})),
+    q.fig ? Object.assign(el('div',{className:'cimgbox', title:'點圖放大／縮回'}, el('img',{className:'cimg', src:q.fig, alt:'題圖'})), {onclick(){ this.classList.toggle('zoom'); }}) : null,
+    el('ol',{className:'qopts'}, ...q.opts.map((o, i) => el('li',{}, el('b',{textContent:'('+'ABCDE'[i]+') '}), o))));
   const box = el('div',{className:'cimgbox', title:'點圖放大／縮回'}, el('img',{className:'cimg', src:img(q), alt:yname(q)}));
   box.onclick = () => box.classList.toggle('zoom');
   return box;
@@ -241,7 +252,7 @@ function renderQ() {
   if (q.o===4) opts.style.gridTemplateColumns = 'repeat(4,1fr)';
   for (const L of 'ABCDE'.slice(0, q.o)) opts.append(btn(L, () => answer(q, L, opts, fb)));
   box.append(opts, fb, el('div',{className:'actions'}, btn('不作答', () => answer(q, '', opts, fb), 'secondary'), btn(mock ? '交卷' : '結束', () => mock ? finishMock() : endPractice(), 'secondary')));
-  const nx = P.list[P.i+1]; if (nx) new Image().src = img(nx);
+  const nx = P.list[P.i+1]; if (nx && !nx.t) new Image().src = img(nx);
 }
 function lock(opts, q, L, g) {
   for (const b of opts.children) {
@@ -257,7 +268,7 @@ function reveal(q, fb, verdict) {
     q.a ? el('div',{className:'ans', textContent:'正解：'+ansText(q.a)}) : null,
     el('div',{}, el('span',{className:'lb', textContent:'考點　'}), q.k),
     el('div',{className:'muted', textContent:T(q.c).part+' › '+T(q.c).name+' · '+q.s.replace('・否定','（否定題）')}),
-    el('div',{className:'recyc', textContent:'這個考點考過：'+D.cyears.get(q.k).join('、')+' 年'}),
+    el('div',{className:'recyc', textContent:(q.quiz ? '中國醫' : '這個考點')+'考過：'+D.cyears.get(q.k).join('、')+' 年'}),
     ...(D.qrep.get(q.id) || []).map(n => el('div',{className:'recyc', textContent:'重複題型「'+n+'」'})),
     btn(P.i+1<P.list.length ? '下一題' : '看結果', next, 'wide'));
 }
@@ -320,7 +331,7 @@ function showMock(items, y, used) {
 
 /* ---------- 錯題 ---------- */
 function renderWrong() {
-  const wrong = D.questions.filter(q => { const a = last.get(q.id); return a && a.choice && !a.correct; });
+  const wrong = D.questions.concat(D.quiz.questions).filter(q => { const a = last.get(q.id); return a && a.choice && !a.correct; });
   const box = $('cwrong');
   box.replaceChildren();
   if (!wrong.length) return box.append(el('p',{className:'muted', textContent:'目前沒有錯題。最近一次答錯的題目會出現在這裡，重做答對就會移出。'}));
@@ -329,7 +340,7 @@ function renderWrong() {
     const qs = wrong.filter(q => q.c===c);
     if (!qs.length) continue;
     const d = el('details',{className:'tcard'}, el('summary',{}, el('strong',{textContent:T(c).name}), el('small',{className:'muted', textContent:'  '+T(c).part+' · '+qs.length+' 題'})));
-    for (const q of qs.sort((a, b) => b.y-a.y || a.n-b.n)) d.append(el('div',{className:'wq'}, el('span',{textContent:q.y+'-'+q.n}), btn('重做', () => startPractice([q], '錯題 '+q.y+'-'+q.n), 'secondary')));
+    for (const q of qs.sort((a, b) => b.y-a.y || a.n-b.n)) d.append(el('div',{className:'wq'}, el('span',{textContent:qlab(q)}), btn('重做', () => startPractice([q], '錯題 '+qlab(q)), 'secondary')));
     d.append(btn('重做這個主題的錯題', () => startPractice(qs, T(c).name+' · 錯題')));
     box.append(d);
   }
@@ -340,11 +351,11 @@ let NW = null;
 function openNote(w) { NW = w; cshow('note'); }
 function inline(t) {
   // **粗體**、{104-26} 題號 chip
-  const out = []; const re = /\*\*(.+?)\*\*|\{(1\d{2})-(\d{1,2})\}/g; let m, i = 0;
+  const out = []; const re = /\*\*(.+?)\*\*|\{(1\d{2}|L\d{1,2})-(\d{1,2})\}/g; let m, i = 0;
   while ((m = re.exec(t))) {
     if (m.index>i) out.push(t.slice(i, m.index));
     if (m[1]) out.push(el('strong',{textContent:m[1]}));
-    else { const ref = m[2]+'-'+m[3], q = D.byId.get('C'+ref); out.push(q ? Object.assign(el('button',{className:'qref'+(last.has(q.id) ? (last.get(q.id).correct ? ' ok' : ' bad') : ''), textContent:ref, title:'做這題'}), {onclick:() => startPractice([q], '筆記 · '+ref)}) : ref); }
+    else { const ref = m[2]+'-'+m[3], q = D.byId.get(m[2][0]==='L' ? ref : 'C'+ref); out.push(q ? Object.assign(el('button',{className:'qref'+(last.has(q.id) ? (last.get(q.id).correct ? ' ok' : ' bad') : ''), textContent:ref, title:'做這題'}), {onclick:() => startPractice([q], '筆記 · '+ref)}) : ref); }
     i = re.lastIndex;
   }
   if (i<t.length) out.push(t.slice(i));
