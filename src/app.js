@@ -773,7 +773,7 @@ async function renderToday() {
     const storyD = words0.length ? el('details',{className:'more'}, el('summary',{textContent: ready.length ? '讀短文記單字（今天的字寫成 '+ready.length+' 篇）' : '讀短文記單字（'+words0.length+' 字寫成 '+Math.ceil(words0.length/18)+' 篇）'}), storyBox) : null;
     if (storyD) { if (storyBtn) storyBox.append(storyBtn); if (storyOpen[key]===today0()) { storyD.open = true; } storyD.addEventListener('toggle', () => { storyOpen[key] = storyD.open ? today0() : ''; }); storyD.ontoggle = () => { if (storyD.open && (ready.length || g.today.story) && storyBox.children.length<=1) loadStory(false); }; }
     nodes.push(card(step+'｜'+label+(t.finished && !dueN ? ' ✓' : ''),
-      el('p',{className:'muted', textContent: tip+'還剩 '+left+' 字沒背。'}), revBtn || '', storyD || '', list, fin, el('details',{className:'adj'}, el('summary',{textContent:'調整份量（通常不用動，程式會依階段自動設定）'}), per)));
+      el('p',{className:'muted', textContent: tip+'還剩 '+left+' 字沒背。'}), revBtn || '', storyD || '', key==='g960' ? confusablesBox(t.terms) : '', list, fin, el('details',{className:'adj'}, el('summary',{textContent:'調整份量（通常不用動，程式會依階段自動設定）'}), per)));
   };
   newCard('g960', '第 2 步', '背 GRE 960', extra0?.g960, 'GRE 960 單字本', 15, '單字題最常出自這份清單。先想意思再點開；會的按「我會」。');
   newCard('mid', '第 3 步', '中高階單字', extra0?.mid, '中高階單字本', 15, '歷屆閱讀與學術文章常見字，看懂克漏字和閱讀靠它們。');
@@ -1153,6 +1153,21 @@ reader.onclick = async event => {
     if (seq===lookupSeq) { g.textContent = r.term+(r.pos?' '+r.pos:'')+'：'+r.meaning+(r.source==='AI'?'（AI 依句意）':''); addButton(g, r, reader.dataset.title, en); }
   } catch (error) { if (seq===lookupSeq) g.textContent = word+'：'+error.message; }
 };
+// GRE 960 易混字組：今天的字有出現在哪幾組，就列出來；也可以看全部
+function confusablesBox(terms) {
+  const C = extra0?.confusables || []; if (!C.length) return '';
+  const groupEl = g => el('div',{className:'cfg'},
+    el('div',{}, ...g.w.flatMap(([w, zh, in960], i) => [i ? el('span',{className:'muted', textContent:'　／　'}) : '',
+      (() => { const b = el('b',{className:'cfw'+(terms.includes(w) ? ' today' : ''), lang:'en', textContent:w}); b.onclick = () => sayWord(w); return b; })(),
+      el('span',{textContent:' '+zh}), in960 ? '' : el('small',{className:'muted', textContent:'（非 960）'})])),
+    el('small',{className:'muted', textContent:g.tip}));
+  const today = C.filter(g => g.w.some(([w]) => terms.includes(w)));
+  const all = el('details',{className:'more'}, el('summary',{textContent:'全部易混字組（'+C.length+' 組）'}));
+  all.addEventListener('toggle', () => { if (all.open && all.children.length===1) all.append(...C.map(groupEl)); }, {once:false});
+  return el('div',{},
+    today.length ? el('details',{className:'more', open:true}, el('summary',{textContent:'今天的易混字組（'+today.length+' 組）'}), ...today.map(groupEl)) : '',
+    all);
+}
 let revFrom = '';
 // 文章複習：每篇每天最多 5 個字（單字本不受限）
 const PER_PASSAGE = 5, BOOK_TITLES = ['歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本'];

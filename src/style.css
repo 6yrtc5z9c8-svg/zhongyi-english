@@ -177,3 +177,7 @@ button.qref.ok{border-color:#214e3d;color:#214e3d;background:#eef1e6}button.qref
 .qtext{background:#fffdf7;border:1px solid #e6e0cc;border-radius:12px;padding:12px 14px;margin:8px 0}
 .qtext p{margin:4px 0;line-height:1.7;font-size:16px}
 .qopts{list-style:none;padding:0;margin:10px 0 0}.qopts li{margin:6px 0;line-height:1.6;font-size:15.5px}.qopts b{color:#214e3d}
+
+.cfg{padding:8px 0;border-bottom:1px dashed rgba(0,0,0,.12);line-height:1.7}
+.cfw{color:#214e3d;cursor:pointer}
+.cfw.today{background:#f3e6c4;border-radius:3px;padding:0 3px}
