@@ -160,7 +160,7 @@ function refreshStart() {
   const v = $('scope').value;
   aheadMode = false;
   if (v.startsWith('r:')) {
-    const t = v.slice(2), p = info0?.passages.find(x => x.title===t), due = p ? capDue(t, p.due) : info0?.reading.due || 0;
+    const t = v.slice(2), p = info0?.passages.find(x => x.title===t), due = p ? capDue(t, p.due) : Math.max(0, Math.min(info0?.reading.due || 0, (loadPlan().reviewCap || 60) - pcount(ALL_SCOPE)));
     aheadMode = !due && !(capped(t) && pcount(t)>=PER_PASSAGE);
     if (capped(t) && pcount(t)>=PER_PASSAGE) { $('start').textContent = '今天這篇完成了'; $('scopeNote').textContent = '每篇每天練 '+PER_PASSAGE+' 個字，明天再繼續。'; return; }
     $('start').textContent = due ? '複習 '+due+' 字' : '提前複習';
@@ -585,13 +585,15 @@ async function renderToday() {
   const finalW = Math.max(3, Math.round(totalW*0.18));
   const phase = daysLeft <= finalW*7 ? 4 : (left960===0 && leftMid===0) || week>=10 ? 3 : (left960===0 || week>=5) ? 2 : 1;
   const PH = {
-    1:['打底：背 960', '960 每天 35 個、中高階 10 個；文章讀 E、R 系列；每週一份 100–112 年。', 35, 10],
-    2:['補中高階字', '960 還沒背完的照常背完、背完就只剩複習；中高階每天 25 個；文章讀完 GRE 系列；每週一份 100–112 年。', 35, 25],
+    1:['打底：背 960', '先複習（每天上限 60 字），再背 960 每天 25 個、醫學術語 10 個；中高階暫停新字；文章讀 E、R 系列；每週一份 100–112 年。', 25, 10],
+    2:['補中高階字', '960 還沒背完的照常背完、背完就只剩複習；中高階每天 15 個；文章讀完 GRE 系列；每週一份 100–112 年。', 25, 15],
     3:['練題：文章與模考', '以複習為主（還沒背完的字每天少量補 15 個）；重做克漏字錯最多的文章；寫 113–115 年當真正的模考。', 0, 0],
     4:['考前總複習', '歷屆考過的字全部看一輪；重寫錯最多的模考；每天保持複習，不再加新東西。', 0, 0]};
+  // 12/15 調整：960 每天 25 個、複習上限 60（只套用一次，之後可自己在卡片裡改）
+  if (!p.adj1215) { p.g960 ??= {learned:[], known:[]}; p.g960.per = 25; p.reviewCap = 60; if (p.g960.today && !p.g960.today.finished) p.g960.today.date = ''; p.adj1215 = true; savePlan(p); }
   if (p.phaseApplied!==phase) {
     p.g960 ??= {learned:[], known:[]}; p.mid ??= {learned:[], known:[]};
-    p.g960.per = PH[phase][2] || 35; p.mid.per = PH[phase][3] || 25;
+    p.g960.per = PH[phase][2] || 25; p.mid.per = PH[phase][3] || 15;
     for (const K of ['g960','mid','idiom','med']) if (p[K]?.today && !p[K].today.finished) p[K].today.date = '';
     p.phaseApplied = phase; savePlan(p);
   }
@@ -617,7 +619,7 @@ async function renderToday() {
       btn('先跳過', () => { p.base = {skipped:true}; savePlan(p); renderToday(); }, true)));
   }
   // 每日上限：堆積的字攤平到之後幾天（背景處理）
-  const cap = p.reviewCap || 120;
+  const cap = p.reviewCap || 60;
   if (info0.reading.due > cap + 30 && p.spreadOn!==today0()) {
     try { await api('reading/spread', {perDay:cap}); p.spreadOn = today0(); savePlan(p); await state(); } catch {}
   }
@@ -636,6 +638,11 @@ async function renderToday() {
       const read = el('a',{href:'#', textContent:'看原文'}); read.onclick = e => { e.preventDefault(); openPassage(t); };
       return el('div',{className:'trow'+(ok?' ok':'')}, el('span',{textContent:(ok?'✓ ':'')+shortTitle(t)}), el('small',{className:'muted'}, (n ? '今天練 '+n+' 字・' : '')+'練這篇的考題字・', read), go);
     });
+    // 第 0 步：先複習到期的字（每天上限，多的留到明天）
+    { const doneAll = pcount(ALL_SCOPE), leftAll = Math.max(0, Math.min(info0.reading.due, cap - doneAll));
+      if (info0.reading.due || doneAll) nodes.push(card('先複習｜到期的字'+(!leftAll ? ' ✓' : ''),
+        el('p',{className:'muted', textContent: leftAll ? '今天先複習 '+leftAll+' 字（每天上限 '+cap+'，已做 '+doneAll+'）。到期的有 '+info0.reading.due+' 個，超過上限的留到明天。' : '今天的複習做完了（'+doneAll+' 字）。'}),
+        leftAll ? btn('開始複習', () => startReview('')) : '')); }
     nodes.push(card('第 1 步｜今天的兩篇：複習文章裡的重要單字'+(two.every(t => p.rev.done.includes(t) && (pcount(t)>=PER_PASSAGE || !dueOf(t))) ? ' ✓' : ''), ...rows,
       el('p',{className:'muted', textContent:'每天輪兩篇歷屆閱讀文章（共 '+exPass.length+' 篇，約 '+Math.ceil(exPass.length/2)+' 天一輪），每篇只練 '+PER_PASSAGE+' 個對到考題的字。'})));
   }
@@ -804,7 +811,6 @@ async function renderToday() {
   if (phase>=2 || left960===0) newCard('idiom', '第 3.5 步', '片語慣用語', (extra0?.idioms||[]).map(x => x.t), '片語單字本', 10,
     '慣用語、片語動詞和常見字的特殊意思（如 weigh、temper、yield）。背完 960 後單字題最常錯在這類。', new Map((extra0?.idioms||[]).map(x => [x.t, x])));
   const allDue = info0.reading.due;
-  if (allDue) nodes.push(el('p',{className:'muted'}, '其他到期的字還有 '+allDue+' 個（含文章與單字本），有空可以 ', (() => { const a = el('a',{href:'#', textContent:'全部一起複習'}); a.onclick = e => { e.preventDefault(); show('quiz'); $('scope').value = 'r:'; refreshStart(); $('start').click(); }; return a; })(), '。'));
   if (phase===4) nodes.push(card('考前｜歷屆考過的字總複習', el('p',{className:'muted', textContent:'每天選一級刷一輪，S+ → S → A → B，再刷「歷屆干擾字・後來變答案」。'}),
     ...[['tier:S+','歷屆 S+'],['tier:S','歷屆 S'],['tier:A','歷屆 A'],['sub:變成答案','干擾後來變答案']].map(([k,n]) => btn(n, () => { show('quiz'); $('scope').value = 'q:'+k; refreshStart(); $('start').click(); }, true))));
   // 2 今日文章
@@ -1199,7 +1205,7 @@ function confusablesBox(terms) {
 }
 let revFrom = '';
 // 文章複習：每篇每天最多 5 個字（單字本不受限）
-const PER_PASSAGE = 5, BOOK_TITLES = ['歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本','醫學術語本'];
+const ALL_SCOPE = '__all__', PER_PASSAGE = 5, BOOK_TITLES = ['歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本','醫學術語本'];
 // 每篇今天練了幾個字：存在進度裡，手機和電腦會同步
 const pcount = t => { const pc = loadPlan().pc; return pc?.date===today0() ? (pc.n?.[t] || 0) : 0; };
 function pcInc(t) { const p = loadPlan(); if (p.pc?.date!==today0()) p.pc = {date:today0(), n:{}}; p.pc.n[t] = (p.pc.n[t] || 0) + 1; savePlan(p); }
@@ -1208,7 +1214,7 @@ function capDue(t, due) { return capped(t) ? Math.min(due, Math.max(0, PER_PASSA
 const storyOpen = {};   // 短文展開狀態：重畫今日頁時保持展開
 function toast(msg) { const t = el('div',{className:'toast', textContent:msg}); document.body.append(t); setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3200); }
 function startReview(title) {
-  markStep(title, 'review', 1);
+  if (title) markStep(title, 'review', 1);
   // 記住從哪一頁來，複習完自動回去
   revFrom = ['today','read'].find(t => !$('tab-'+t).hidden) || '';
   show('quiz');
@@ -1300,6 +1306,10 @@ async function reading() {
   try {
     // 提前複習一輪最多 20 字，做完就結束，不會一直出題
     if (aheadMode && revDone>=20) throw new Error('沒有到期');
+    if (!passage && pcount(ALL_SCOPE) >= (loadPlan().reviewCap || 60)) {
+      if (!revDone) { const from = revFrom || 'today'; revFrom = ''; $('reading').hidden = true; $('question').hidden = true; show(from); window.scrollTo(0,0); toast('今天的複習上限已經做完，剩下的明天再複習'); return ''; }
+      throw new Error('沒有到期');
+    }
     if (capped(passage) && pcount(passage)>=PER_PASSAGE) {
       if (!revDone) { const from = revFrom || 'today'; revFrom = ''; $('reading').hidden = true; $('question').hidden = true; show(from); window.scrollTo(0,0); toast(shortTitle(passage)+'｜今天的 '+PER_PASSAGE+' 個字已經練完了'); return ''; }
       throw new Error('沒有到期');
@@ -1350,7 +1360,7 @@ async function reading() {
   curTerm = item.term; curPassage = item.passage; curItem = item; answered = false; gloss.textContent = '';
   $('readingFeedback').textContent = '';
   $('next').hidden = true;
-  choices($('readingOptions'), $('readingFeedback'), item.id, item.options, r => { $('next').hidden = false; answered = true; revDone++; if (capped(passage)) pcInc(passage); if (r && (r.correct || r.answer===r.choice)) revRight++; });
+  choices($('readingOptions'), $('readingFeedback'), item.id, item.options, r => { $('next').hidden = false; answered = true; revDone++; if (capped(passage)) pcInc(passage); else if (!passage) pcInc(ALL_SCOPE); if (r && (r.correct || r.answer===r.choice)) revRight++; });
   for (const button of $('readingOptions').children) button.lang = item.mode==='cloze' ? 'en' : 'zh-Hant';
   $('reading').hidden = false;
   $('reading').scrollIntoView({behavior:'smooth', block:'start'});
