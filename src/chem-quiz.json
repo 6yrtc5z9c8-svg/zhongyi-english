@@ -5,6 +5,18 @@
    "title": "李鉌普化隨堂測驗（十一）",
    "range": "CH3-5～4-2",
    "week": 1
+  },
+  {
+   "no": 12,
+   "title": "李鉌普化隨堂測驗（十二）",
+   "range": "CH4-2",
+   "week": 1
+  },
+  {
+   "no": 13,
+   "title": "李鉌普化隨堂測驗（十三）",
+   "range": "CH4-2～4-3",
+   "week": 1
   }
  ],
  "questions": [
@@ -801,6 +813,1481 @@
    "zh": null,
    "zo": null,
    "ex": "NaCl 每個單位晶格有 4 個 Na⁺ 和 4 個 Cl⁻（Cl⁻ 面心立方 4 個；Na⁺ 在 12 條邊中點 × 1/4 + 體心 1 = 4 個）。"
+  },
+  {
+   "id": "L12-1",
+   "quiz": 12,
+   "n": 1,
+   "y": 0,
+   "c": "G4",
+   "a": "E",
+   "o": 5,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "114 高醫(19)",
+   "t": "The molecular formula of the ion is XF₃S³⁻, where X is an element from Group 6A. What is the hybridization of X atom?",
+   "opts": [
+    "sp",
+    "sp²",
+    "sp³",
+    "dsp³",
+    "d²sp³"
+   ],
+   "fig": null,
+   "ex": "總價電子：6 + 7×3 + 6 + 3 = 36。X 接 3 個 F、1 個 S 共 4 根單鍵（8 個），F 和 S 各補 3 對孤對（4×6 = 24），剩 36 − 8 − 24 = 4 → X 有 2 對孤對。區域數 4 + 2 = 6 → d²sp³（＝sp³d²）。\n★ 化學式最後的 S 別漏看，題目不需要知道 X 是哪個元素。",
+   "zh": "離子 XF₃S³⁻ 中，X 是 6A 族元素。X 原子的混成軌域是什麼？",
+   "v": [
+    [
+     "molecular formula",
+     "分子式"
+    ],
+    [
+     "Group 6A",
+     "6A 族（16 族）"
+    ],
+    [
+     "hybridization",
+     "混成"
+    ]
+   ]
+  },
+  {
+   "id": "L12-2",
+   "quiz": 12,
+   "n": 2,
+   "y": 0,
+   "c": "G4",
+   "a": "B",
+   "o": 5,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "114 高醫(62)",
+   "t": "How many of the following given molecules have all their atoms lying in the same plane?\nH₂C=CH₂, H₂C=C=CH₂, CH₃COCH₃, NH₃, CO₂, BeCl₂",
+   "opts": [
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "fig": null,
+   "ex": "共平面：乙烯（sp² 平面）、CO₂、BeCl₂（直線、3 個原子）→ 3 個。丙二烯兩端 CH₂ 互相垂直；丙酮有 CH₃ 四面體碳；NH₃ 三角錐。",
+   "zh": "下列分子中，有幾個分子的所有原子都在同一平面上？",
+   "v": [
+    [
+     "lying in the same plane",
+     "位於同一平面（共平面）"
+    ]
+   ]
+  },
+  {
+   "id": "L12-3",
+   "quiz": 12,
+   "n": 3,
+   "y": 0,
+   "c": "G4",
+   "a": "C",
+   "o": 5,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "113 高醫(79)",
+   "t": "How many different structures do SeCl₄, CBr₄, KrF₄, CH₄, and TeF₄ have?",
+   "opts": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "fig": null,
+   "ex": "SeCl₄、TeF₄：(6 − 4)/2 = 1 對孤對 → 蹺蹺板；CBr₄、CH₄：四面體；KrF₄：(8 − 4)/2 = 2 對 → 平面四邊形。共 3 種。\n★ 都接 4 個原子，孤對數不同形狀就不同。",
+   "zh": "SeCl₄、CBr₄、KrF₄、CH₄、TeF₄ 共有幾種不同的形狀？",
+   "v": [
+    [
+     "structure",
+     "結構（這裡指形狀）"
+    ]
+   ]
+  },
+  {
+   "id": "L12-4",
+   "quiz": 12,
+   "n": 4,
+   "y": 0,
+   "c": "G4",
+   "a": "D",
+   "o": 5,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "112 高醫(24)",
+   "t": "Which compound does not possess a sp² hybridized orbital?",
+   "opts": [
+    "2-butanone",
+    "aspirin",
+    "acetic anhydride",
+    "2-propanol",
+    "aniline"
+   ],
+   "fig": null,
+   "ex": "有 C=O 或苯環就有 sp² 碳。2-丙醇 CH₃CH(OH)CH₃ 全部是單鍵，C 和 O 都是 sp³。\n★ 這題一半在考有機英文名稱。",
+   "zh": "下列哪個化合物沒有 sp² 混成軌域？",
+   "zo": [
+    "2-丁酮（有 C=O）",
+    "阿斯匹靈（苯環、C=O）",
+    "乙酸酐（兩個 C=O）",
+    "2-丙醇（全是單鍵）",
+    "苯胺（苯環）"
+   ],
+   "v": [
+    [
+     "possess",
+     "具有"
+    ],
+    [
+     "hybridized orbital",
+     "混成軌域"
+    ],
+    [
+     "-one / anhydride / -ol",
+     "酮 / 酸酐 / 醇"
+    ],
+    [
+     "aniline",
+     "苯胺"
+    ]
+   ]
+  },
+  {
+   "id": "L12-5",
+   "quiz": 12,
+   "n": 5,
+   "y": 0,
+   "c": "G4",
+   "a": "E",
+   "o": 5,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "台大",
+   "t": "Select the correct statement about π-bonds in valence bond theory.",
+   "opts": [
+    "A π bond is stronger than a sigma bond.",
+    "A π bond can hold 4 electrons, two above and two below the σ-bond axis.",
+    "A carbon-carbon double bond consists of two π bonds.",
+    "A π bond is the same strength as a σ bond.",
+    "A π bond between two carbon atoms restricts rotation about the C–C axis."
+   ],
+   "fig": null,
+   "ex": "π 鍵是 p 軌域側面重疊，重疊少，比 σ 弱；上下兩片合起來只放 2 個電子；C=C 是 1σ + 1π。π 鍵要兩個 p 軌域保持平行，一轉就斷，所以雙鍵不能自由旋轉（才有順反異構）。",
+   "zh": "依價鍵理論，下列關於 π 鍵的敘述何者正確？",
+   "zo": [
+    "π 鍵比 σ 鍵強",
+    "π 鍵可以放 4 個電子，σ 鍵軸上下各 2 個",
+    "C=C 由兩個 π 鍵組成",
+    "π 鍵和 σ 鍵一樣強",
+    "兩個碳之間的 π 鍵限制 C–C 軸的旋轉"
+   ],
+   "v": [
+    [
+     "valence bond theory",
+     "價鍵理論"
+    ],
+    [
+     "restrict rotation",
+     "限制旋轉"
+    ],
+    [
+     "axis",
+     "軸"
+    ],
+    [
+     "consist of",
+     "由…組成"
+    ]
+   ]
+  },
+  {
+   "id": "L12-6",
+   "quiz": 12,
+   "n": 6,
+   "y": 0,
+   "c": "G4",
+   "a": "E",
+   "o": 5,
+   "k": "Lewis 結構、八隅體、形式電荷",
+   "s": "隨堂測驗",
+   "src": "113 中興(33)",
+   "t": "How many lone pairs of electrons are in the Lewis structure of D-glucose (C₆H₁₂O₆ = 180.16 g mol⁻¹)?",
+   "opts": [
+    "4",
+    "6",
+    "8",
+    "9",
+    "12"
+   ],
+   "fig": null,
+   "ex": "C 4 根鍵、H 1 根鍵都沒有孤對，只有 O 有：不管是 –OH、C=O 還是環上的醚 O，中性 O 都是 2 對孤對 → 6 × 2 = 12。分子量是干擾資訊。",
+   "zh": "D-葡萄糖（C₆H₁₂O₆）的路易斯結構中有幾對孤對電子？",
+   "v": [
+    [
+     "lone pairs of electrons",
+     "孤對電子"
+    ],
+    [
+     "Lewis structure",
+     "路易斯結構"
+    ]
+   ]
+  },
+  {
+   "id": "L12-7",
+   "quiz": 12,
+   "n": 7,
+   "y": 0,
+   "c": "G4",
+   "a": "B",
+   "o": 5,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "112 中山(67)",
+   "t": "Sort the molecules in the order from the largest bond angle to the smallest bond angle: H₂O, NH₃, BF₃, CH₄, CO₂",
+   "opts": [
+    "CH₄, CO₂, H₂O, BF₃, NH₃",
+    "CO₂, BF₃, CH₄, NH₃, H₂O",
+    "NH₃, H₂O, BF₃, CO₂, CH₄",
+    "H₂O, NH₃, BF₃, CH₄, CO₂",
+    "BF₃, NH₃, H₂O, CH₄, CO₂"
+   ],
+   "fig": null,
+   "ex": "CO₂ 180° > BF₃ 120° > CH₄ 109.5° > NH₃ 107° > H₂O 104.5°。後三個都是 4 個區域，孤對越多鍵角越小。",
+   "zh": "把下列分子依鍵角由大到小排列：H₂O、NH₃、BF₃、CH₄、CO₂",
+   "v": [
+    [
+     "sort … in the order",
+     "依…順序排列"
+    ],
+    [
+     "bond angle",
+     "鍵角"
+    ],
+    [
+     "largest / smallest",
+     "最大 / 最小"
+    ]
+   ]
+  },
+  {
+   "id": "L12-8",
+   "quiz": 12,
+   "n": 8,
+   "y": 0,
+   "c": "G4",
+   "a": "C",
+   "o": 5,
+   "k": "鍵長與鍵能",
+   "s": "隨堂測驗",
+   "src": "113 高醫(29)",
+   "t": "Among the following covalent bonds, which one has the smallest bond energy?",
+   "opts": [
+    "C–C",
+    "C–O",
+    "C–S",
+    "C–Cl",
+    "C–F"
+   ],
+   "fig": null,
+   "ex": "平均鍵能約：C–F 485 > C–O 358 > C–C 347 > C–Cl 338 > C–S 272 kJ/mol。S 是第 3 週期，軌域大、跟 C 重疊差 → 鍵最弱。",
+   "zh": "下列共價鍵中，哪一個鍵能最小？",
+   "v": [
+    [
+     "covalent bond",
+     "共價鍵"
+    ],
+    [
+     "bond energy",
+     "鍵能"
+    ]
+   ]
+  },
+  {
+   "id": "L12-9",
+   "quiz": 12,
+   "n": 9,
+   "y": 0,
+   "c": "G4",
+   "a": "B",
+   "o": 5,
+   "k": "Lewis 結構、八隅體、形式電荷",
+   "s": "隨堂測驗",
+   "src": "112 中興(29)",
+   "t": "Consider the structure of bicarbonate ion CO₃²⁻. Which of the following statements is false?",
+   "opts": [
+    "All the charges of three O ions are equivalent.",
+    "One C–O bond is shorter than the other two at room temperature.",
+    "The carbon atom possess three sp² hybridized orbitals.",
+    "The geometric shape is trigonal planar.",
+    "More than one Lewis structure is allowed."
+   ],
+   "fig": null,
+   "ex": "CO₃²⁻ 有三個等價共振式，實際上三根 C–O 一樣長，鍵級都是 (2 + 1 + 1)/3 = 4/3，每個 O 帶 −2/3。所以「有一根比較短」是錯的。",
+   "zh": "考慮 CO₃²⁻ 的結構，下列何者錯誤？（題目寫 bicarbonate 碳酸氫根是筆誤，看化學式，是碳酸根）",
+   "zo": [
+    "三個 O 的電荷相等",
+    "室溫下有一根 C–O 比另外兩根短",
+    "C 有三個 sp² 混成軌域",
+    "形狀是平面三角形",
+    "可以畫出不只一個路易斯結構"
+   ],
+   "v": [
+    [
+     "bicarbonate",
+     "碳酸氫根 HCO₃⁻（題目寫錯）"
+    ],
+    [
+     "equivalent",
+     "等價的、相同的"
+    ],
+    [
+     "false",
+     "錯誤的（選錯的）"
+    ],
+    [
+     "trigonal planar",
+     "平面三角形"
+    ]
+   ]
+  },
+  {
+   "id": "L12-10",
+   "quiz": 12,
+   "n": 10,
+   "y": 0,
+   "c": "G4",
+   "a": "E",
+   "o": 5,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "成大",
+   "t": "Predict the smallest actual bond angle in BrF₃ using the VSEPR theory.",
+   "opts": [
+    "more than 120°",
+    "exactly 120°",
+    "between 109° and 120°",
+    "between 90° and 109°",
+    "less than 90°"
+   ],
+   "fig": null,
+   "ex": "Br：(7 − 3)/2 = 2 對孤對，5 個區域 → 雙三角錐排列、T 形。軸向 F 和赤道 F 理想是 90°，兩對孤對再往內擠 → 小於 90°（實際約 86°）。",
+   "zh": "用 VSEPR 預測 BrF₃ 實際上最小的鍵角。",
+   "v": [
+    [
+     "predict",
+     "預測"
+    ],
+    [
+     "actual",
+     "實際的"
+    ],
+    [
+     "exactly",
+     "剛好"
+    ],
+    [
+     "less than",
+     "小於"
+    ]
+   ]
+  },
+  {
+   "id": "L12-11",
+   "quiz": 12,
+   "n": 11,
+   "y": 0,
+   "c": "G4",
+   "a": "E",
+   "o": 5,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "112 清大(2)",
+   "t": "Which of the following statements is(are) correct?\nI. Molecules SO₃, SeS₂, PCl₅, TeCl₄, ICl₃, and OCl₂ all exhibit at least one bond angle of approximately 120°.\nII. The order of the nitrogen–oxygen bond length from the shortest to the longest is: NO⁺ < NO₂⁻ < NO₃⁻.\nIII. In the compound O₂F₂, the oxidation state of oxygen is +1 and the formal charge of oxygen is 0.\nIV. The bond angle in XeCl₂ should be similar to that of CS₂ or KrF₂.\nV. Among compounds SF₄, KrF₄, and IF₅, only SF₄ is polar.",
+   "opts": [
+    "III",
+    "II, IV, and V",
+    "I, V",
+    "I, II, and III",
+    "II, III, and IV"
+   ],
+   "fig": null,
+   "ex": "I 錯：ICl₃ 是 T 形（90°）、OCl₂ 是彎曲（約 111°），沒有 120°。\nII 對：鍵級 NO⁺ 3 > NO₂⁻ 1.5 > NO₃⁻ 1.33，鍵級越大越短。\nIII 對：F–O–O–F，氧化數 2x − 2 = 0 → +1；O 有 2 對孤對、2 根鍵 → 6 − 4 − 2 = 0。\nIV 對：三個都是直線 180°。\nV 錯：IF₅ 四角錐也是極性（KrF₄ 平面四邊形才是非極性）。\n★ 氧化數和形式電荷是兩回事。",
+   "zh": "下列敘述何者正確？\nI. SO₃、SeS₂、PCl₅、TeCl₄、ICl₃、OCl₂ 都至少有一個約 120° 的鍵角。\nII. N–O 鍵長由短到長：NO⁺ < NO₂⁻ < NO₃⁻。\nIII. O₂F₂ 中 O 的氧化數 +1、形式電荷 0。\nIV. XeCl₂ 的鍵角和 CS₂、KrF₂ 相似。\nV. SF₄、KrF₄、IF₅ 中只有 SF₄ 是極性。",
+   "v": [
+    [
+     "exhibit",
+     "呈現、具有"
+    ],
+    [
+     "approximately",
+     "大約"
+    ],
+    [
+     "bond length",
+     "鍵長"
+    ],
+    [
+     "oxidation state",
+     "氧化數"
+    ],
+    [
+     "formal charge",
+     "形式電荷"
+    ],
+    [
+     "polar",
+     "極性的"
+    ]
+   ]
+  },
+  {
+   "id": "L12-12",
+   "quiz": 12,
+   "n": 12,
+   "y": 0,
+   "c": "G4",
+   "a": "D",
+   "o": 4,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "113 中國醫(39)",
+   "t": "PF₅ 分子中心磷原子（phosphorus atom）的混成軌域為？",
+   "opts": [
+    "sp³",
+    "spd³",
+    "sp²d²",
+    "sp³d"
+   ],
+   "fig": null,
+   "ex": "P 接 5 個 F、(5 − 5)/2 = 0 對孤對 → 5 個區域 → sp³d，雙三角錐。"
+  },
+  {
+   "id": "L12-13",
+   "quiz": 12,
+   "n": 13,
+   "y": 0,
+   "c": "G4",
+   "a": "A",
+   "o": 4,
+   "k": "鍵長與鍵能",
+   "s": "隨堂測驗",
+   "src": "113 中國醫(41)",
+   "t": "下列哪個分子氮原子與氮原子的鍵長最短？",
+   "opts": [
+    "N₂",
+    "N₂O",
+    "N₂H₄",
+    "N₂O₄"
+   ],
+   "fig": null,
+   "ex": "N–N 鍵級：N₂ 參鍵 3；N₂O（N≡N⁺–O⁻ ↔ ⁻N=N⁺=O）介於 2～3；N₂H₄、N₂O₄ 都是 N–N 單鍵。鍵級越大越短 → N₂。"
+  },
+  {
+   "id": "L12-14",
+   "quiz": 12,
+   "n": 14,
+   "y": 0,
+   "c": "G4",
+   "a": "B",
+   "o": 4,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "99 私醫(48)",
+   "t": "下列四組分子中，哪一組分子之幾何圖形（geometry）相似？",
+   "opts": [
+    "CH₄、XeF₄",
+    "PF₅、AsF₅",
+    "OF₂、CS₂",
+    "NH₃、BF₃"
+   ],
+   "fig": null,
+   "ex": "(A) 四面體 vs 平面四邊形；(B) P、As 都是 15 族、接 5 個 F → 都是雙三角錐 ✓；(C) 彎曲 vs 直線；(D) 三角錐 vs 平面三角。"
+  },
+  {
+   "id": "L12-15",
+   "quiz": 12,
+   "n": 15,
+   "y": 0,
+   "c": "G4",
+   "a": "B",
+   "o": 4,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "111 經濟部國營事業(50)",
+   "t": "下列化合物之分子結構何者有誤？",
+   "opts": [
+    "[ICl₄]⁻ 為平面四邊形",
+    "[BrF₂]⁺ 為線形",
+    "[PF₄]⁺ 為四面體",
+    "[IF₆]⁺ 為八面體"
+   ],
+   "fig": null,
+   "ex": "BrF₂⁺：(7 − 1 − 2)/2 = 2 對孤對 → 4 個區域 → 彎曲，不是直線 ✗。ICl₄⁻：(7 + 1 − 4)/2 = 2 → 平面四邊形 ✓；PF₄⁺：(5 − 1 − 4)/2 = 0 → 四面體 ✓；IF₆⁺：(7 − 1 − 6)/2 = 0 → 八面體 ✓。\n★ 陽離子減電子、陰離子加電子，算孤對時別漏。"
+  },
+  {
+   "id": "L12-16",
+   "quiz": 12,
+   "n": 16,
+   "y": 0,
+   "c": "G4",
+   "a": "B",
+   "o": 4,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "114 義守(22)",
+   "t": "以下哪個含氮分子是屬於 sp² 混成？",
+   "opts": [
+    "NH₃",
+    "NO₃⁻",
+    "N₂",
+    "HCN"
+   ],
+   "fig": null,
+   "ex": "NH₃：3 鍵 + 1 對 → sp³；NO₃⁻：N 接 3 個 O、沒有孤對 → sp² ✓；N₂、HCN 的 N：1 個方向 + 1 對孤對 → sp。"
+  },
+  {
+   "id": "L12-17",
+   "quiz": 12,
+   "n": 17,
+   "y": 0,
+   "c": "G4",
+   "a": "B",
+   "o": 4,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "112 慈濟(32)",
+   "t": "在常溫常壓下，丙二烯（H₂CCCH₂）為無色氣體。關於丙二烯結構的敘述，請問下列何者錯誤？",
+   "opts": [
+    "兩個 π 鍵",
+    "四個 (H) 取代基是共平面",
+    "C–C–C 的鍵角是 180 度",
+    "中心碳原子的混成軌域（hybrid orbitals）為 sp"
+   ],
+   "fig": null,
+   "ex": "H₂C=C=CH₂：中心 C 兩根雙鍵 → sp、C–C–C 180°。中心 C 的兩個 p 軌域互相垂直，所以兩根 π 鍵在垂直的兩個面上，兩端 CH₂ 平面也互相垂直 → 四個 H 不共平面。"
+  },
+  {
+   "id": "L12-18",
+   "quiz": 12,
+   "n": 18,
+   "y": 0,
+   "c": "G4",
+   "a": "D",
+   "o": 4,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "112 私醫(2)",
+   "t": "根據 VSEPR（valence shell electron-pair repulsion）理論，預測 AsF₄⁻ 離子中實際 F–As–F 鍵角為何？",
+   "opts": [
+    "109.5°",
+    "90° 和 120°",
+    "180°",
+    "< 90°、< 120° 和 < 180°"
+   ],
+   "fig": null,
+   "ex": "As：(5 + 1 − 4)/2 = 1 對孤對，5 個區域 → 蹺蹺板。理想鍵角 90°、120°、180°，孤對把每個角都往內壓 → 全部略小。\n★ 題目問「實際」就要考慮孤對的壓縮。"
+  },
+  {
+   "id": "L12-19",
+   "quiz": 12,
+   "n": 19,
+   "y": 0,
+   "c": "G4",
+   "a": "E",
+   "o": 5,
+   "k": "Lewis 結構、八隅體、形式電荷",
+   "s": "隨堂測驗",
+   "src": "97 中國醫內轉(30)",
+   "t": "以下何種敘述是正確？",
+   "opts": [
+    "H₂O 的鍵角為 109.5°",
+    "ClO₂ 分子可以用八隅體畫出其路易士結構",
+    "雙原子分子 Cl₂ 是極性分子",
+    "LiF 的鍵結比 F₂ 有更多的共價鍵特性",
+    "I₃⁻ 是直線型分子"
+   ],
+   "fig": null,
+   "ex": "(A) 104.5°；(B) ClO₂ 有 19 個價電子，奇數 → 不能全滿八；(C) 同核雙原子非極性；(D) LiF 是離子鍵；(E) I₃⁻ 中心 I：(7 + 1 − 2)/2 = 3 對孤對，全在赤道 → 直線 ✓。"
+  },
+  {
+   "id": "L12-20",
+   "quiz": 12,
+   "n": 20,
+   "y": 0,
+   "c": "G4",
+   "a": "ABCD",
+   "o": 4,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "114 慈濟(27)",
+   "t": "草甘膦類除草劑在化學結構之特徵具多樣性（如下圖所示），導致其作用方式顯著差異。根據分子特性，請問下列何者描述與其實際分子結構不符？（多選）",
+   "opts": [
+    "2,4-D 中有 3 個 sp³ 混成碳原子",
+    "Roundup 中有 5 個 sp² 混成碳原子",
+    "Pronamide 中有 0 個 sp 混成碳原子",
+    "Fluridone 中有 2 個 sp² 混成碳原子"
+   ],
+   "fig": "/chem/quiz/L12-20.png",
+   "ex": "答案：全部都不符（多選題，app 只能點一個，點任何一個都算對）。\n數碳：4 根單鍵 → sp³；有一根雙鍵 → sp²；有參鍵或兩根雙鍵 → sp。\n(A) 2,4-D：苯環 6 個 sp²、COOH 的 C sp²，只有 O–CH₂ 一個 sp³ → 不是 3。\n(B) Roundup：只有 COOH 的 C 是 sp²（1 個），兩個 CH₂ 是 sp³ → 不是 5。\n(C) Pronamide：C≡C–H 的兩個碳是 sp → 有 2 個，不是 0。\n(D) Fluridone：三個環、加上 C=O，sp² 碳十幾個 → 不是 2。"
+  },
+  {
+   "id": "L12-21",
+   "quiz": 12,
+   "n": 21,
+   "y": 0,
+   "c": "G4",
+   "a": "B",
+   "o": 4,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "114 中國醫(43)",
+   "t": "根據價殼層電子對排斥（VSEPR）理論，於 PCl₃ 分子結構中，Cl–P–Cl 的鍵角最接近下列選項的哪個值？",
+   "opts": [
+    "90°",
+    "107°",
+    "120°",
+    "180°"
+   ],
+   "fig": null,
+   "ex": "P：(5 − 3)/2 = 1 對孤對 → 4 個區域、三角錐，VSEPR 預測比 109.5° 小一點，選 107°（實際約 100°）。"
+  },
+  {
+   "id": "L12-22",
+   "quiz": 12,
+   "n": 22,
+   "y": 0,
+   "c": "G4",
+   "a": "D",
+   "o": 4,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "114 義守(36)",
+   "t": "NH₃（氨）的分子形狀與 CH₄ 相似，但鍵角較小，這主要是因為？",
+   "opts": [
+    "NH₃ 中氮的電負度較低",
+    "NH₃ 的鍵合電子雲較大",
+    "NH₃ 形成多個氫鍵",
+    "NH₃ 含有未共享電子對"
+   ],
+   "fig": null,
+   "ex": "兩者都是 4 個區域（sp³）。NH₃ 有一對孤對（未共享電子對），孤對的電子雲較胖，把三根 N–H 往內擠 → 107° < 109.5°。"
+  },
+  {
+   "id": "L12-23",
+   "quiz": 12,
+   "n": 23,
+   "y": 0,
+   "c": "G4",
+   "a": "D",
+   "o": 4,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "114 慈濟(9)",
+   "t": "依據定域化電子鍵結模型（The localized electron model），對於止痛藥布洛芬（Ibuprofen）結構中原子之敘述，請問下列何者正確？",
+   "opts": [
+    "氧原子均為 sp² 混成軌域",
+    "結構中有碳原子具備 sp 混成軌域",
+    "布洛芬為平面分子",
+    "氫原子不具有混成軌域"
+   ],
+   "fig": "/chem/quiz/L12-23.png",
+   "ex": "(A) 定域模型下，C=O 的 O 是 sp²，–OH 的 O 是 sp³ → 錯；(B) 沒有參鍵、沒有連續雙鍵 → 沒有 sp 碳；(C) 有多個 sp³ 碳 → 不是平面；(D) H 只用 1s 軌域成鍵，不混成 ✓。"
+  },
+  {
+   "id": "L12-24",
+   "quiz": 12,
+   "n": 24,
+   "y": 0,
+   "c": "G4",
+   "a": "C",
+   "o": 4,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "114 私醫(8)",
+   "t": "下列何者，分子內的所有原子不在同一平面？",
+   "opts": [
+    "H₂C=O（甲醛）",
+    "BBr₃（三溴化硼）",
+    "NH₃（氨）",
+    "SO₃（三氧化硫）"
+   ],
+   "fig": null,
+   "ex": "甲醛、BBr₃、SO₃ 都是平面三角形；NH₃ 有一對孤對 → 三角錐，N 不在三個 H 的平面上。"
+  },
+  {
+   "id": "L12-25",
+   "quiz": 12,
+   "n": 25,
+   "y": 0,
+   "c": "G4",
+   "a": "A",
+   "o": 4,
+   "k": "Lewis 結構、八隅體、形式電荷",
+   "s": "隨堂測驗",
+   "src": "113 私醫(6)",
+   "t": "PF₆⁻ 離子的 Lewis 結構中，位於中間位置的磷原子，形式電荷（formal charge）是多少？",
+   "opts": [
+    "−1",
+    "0",
+    "+1",
+    "+3"
+   ],
+   "fig": null,
+   "ex": "總價電子 5 + 6×7 + 1 = 48；6 根單鍵用 12、6 個 F 各 3 對用 36 → P 沒有孤對。FC = 5 − 0 − 6 = −1。\n★ 問氧化數的話是 +5，別搞混。"
+  },
+  {
+   "id": "L12-26",
+   "quiz": 12,
+   "n": 26,
+   "y": 0,
+   "c": "G4",
+   "a": "C",
+   "o": 4,
+   "k": "VSEPR 形狀、鍵角、混成",
+   "s": "隨堂測驗",
+   "src": "111 經濟部國營事業(46)",
+   "t": "下列哪一個化合物之鍵角最大？",
+   "opts": [
+    "OF₂",
+    "SF₂",
+    "OCl₂",
+    "SCl₂"
+   ],
+   "fig": null,
+   "ex": "四個都是 2 鍵 + 2 對孤對的彎曲形。① 中心原子小（O）→ 鍵結電子靠近中心、互相排斥大 → 角度大：O 的 > S 的。② 外圍原子電負度小（Cl）→ 鍵結電子留在中心附近 → 角度大：Cl > F。兩個都對 OCl₂ 有利 → 最大（約 111°；OF₂ 103°、SCl₂ 103°、SF₂ 98°）。"
+  },
+  {
+   "id": "L13-1",
+   "quiz": 13,
+   "n": 1,
+   "y": 0,
+   "c": "G4",
+   "a": "D",
+   "o": 5,
+   "k": "分子軌域：鍵級與磁性",
+   "s": "隨堂測驗",
+   "src": "114 高醫(21)",
+   "t": "Compare the following molecules, what is the order of decreasing bond order?\n1. N₂⁺　2. N₂　3. N₂⁻",
+   "opts": [
+    "1 = 2 = 3",
+    "3 > 2 > 1",
+    "1 > 2 > 3",
+    "2 > 1 = 3",
+    "1 = 3 > 2"
+   ],
+   "fig": null,
+   "ex": "N₂ 價電子 10 → 鍵級 3。N₂⁺ 9 個：拿走鍵結電子 → 2.5；N₂⁻ 11 個：加進 π* 反鍵結 → 2.5。所以 2 > 1 = 3。\n★ 速算：價電子 10 → 鍵級 3，每多或少 1 個減 0.5。",
+   "zh": "比較下列物種，鍵級由大到小的順序為何？",
+   "v": [
+    [
+     "decreasing",
+     "遞減（由大到小）"
+    ],
+    [
+     "bond order",
+     "鍵級"
+    ]
+   ]
+  },
+  {
+   "id": "L13-2",
+   "quiz": 13,
+   "n": 2,
+   "y": 0,
+   "c": "G4",
+   "a": "C",
+   "o": 5,
+   "k": "分子軌域：鍵級與磁性",
+   "s": "隨堂測驗",
+   "src": "114 清大(24)",
+   "t": "(i) The number of the following species which exhibit resonance is a.\nO₃, SeO₂, NF₃, N₂O, CCl₄, SCN⁻, OF₂\n(ii) The number of the following diatomic species which are paramagnetic is b.\nB₂, C₂²⁻, OF, O₂²⁻, N₂⁺, NO⁺, F₂\nWhat is (a + b)?",
+   "opts": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ],
+   "fig": null,
+   "ex": "a：O₃、SeO₂（和 O₃ 同族、同形）、N₂O、SCN⁻ 有共振；NF₃、CCl₄、OF₂ 全是單鍵 → a = 4。\nb：價電子 B₂ 6（π 兩個各 1 → 順磁）、C₂²⁻ 10、OF 13（奇數 → 順磁）、O₂²⁻ 14、N₂⁺ 9（奇數 → 順磁）、NO⁺ 10、F₂ 14 → b = 3。a + b = 7。\n★ 奇數電子一定順磁；偶數要畫，B₂、O₂ 是偶數但順磁。",
+   "zh": "(i) 下列物種中有共振的數目為 a。(ii) 下列雙原子物種中順磁的數目為 b。求 a + b。",
+   "v": [
+    [
+     "species",
+     "物種"
+    ],
+    [
+     "exhibit resonance",
+     "有共振"
+    ],
+    [
+     "diatomic",
+     "雙原子的"
+    ],
+    [
+     "paramagnetic",
+     "順磁的"
+    ]
+   ]
+  },
+  {
+   "id": "L13-3",
+   "quiz": 13,
+   "n": 3,
+   "y": 0,
+   "c": "G4",
+   "a": "D",
+   "o": 5,
+   "k": "分子軌域：鍵級與磁性",
+   "s": "隨堂測驗",
+   "src": "113 中山(21)",
+   "t": "The C–O bond order of CO⁻ is ____.",
+   "opts": [
+    "1",
+    "1.5",
+    "2",
+    "2.5",
+    "3"
+   ],
+   "fig": null,
+   "ex": "價電子 4 + 6 + 1 = 11 → 比 10 多 1 個，多的電子進 π* → 3 − 0.5 = 2.5。\n★ 速算：價電子 10 → 鍵級 3，每多或少 1 個減 0.5。",
+   "zh": "CO⁻ 的 C–O 鍵級是多少？"
+  },
+  {
+   "id": "L13-4",
+   "quiz": 13,
+   "n": 4,
+   "y": 0,
+   "c": "G4",
+   "a": "D",
+   "o": 5,
+   "k": "分子軌域：鍵級與磁性",
+   "s": "隨堂測驗",
+   "src": "113 中興(30)、113 義守(4)",
+   "t": "The nitrosonium ion, NO⁺, forms numerous fascinating complexes with nickel, cobalt, and iron. Based on molecular orbital theory, which of the following statements accurately describes NO⁺?",
+   "opts": [
+    "bond order of 2 and exhibits paramagnetism",
+    "bond order of 2 and exhibits diamagnetism",
+    "bond order of 3 and exhibits paramagnetism",
+    "bond order of 3 and exhibits diamagnetism",
+    "None of these choices are correct"
+   ],
+   "fig": null,
+   "ex": "價電子 5 + 6 − 1 = 10，和 N₂、CO 等電子 → 鍵級 3、全部成對 → 逆磁。",
+   "zh": "亞硝醯離子 NO⁺ 能和鎳、鈷、鐵形成許多錯合物。依分子軌域理論，下列何者正確描述 NO⁺？",
+   "zo": [
+    "鍵級 2、順磁",
+    "鍵級 2、逆磁",
+    "鍵級 3、順磁",
+    "鍵級 3、逆磁",
+    "以上皆非"
+   ],
+   "v": [
+    [
+     "nitrosonium ion",
+     "亞硝醯離子 NO⁺"
+    ],
+    [
+     "complex",
+     "錯合物"
+    ],
+    [
+     "molecular orbital theory",
+     "分子軌域理論"
+    ],
+    [
+     "paramagnetism / diamagnetism",
+     "順磁性 / 逆磁性"
+    ]
+   ]
+  },
+  {
+   "id": "L13-5",
+   "quiz": 13,
+   "n": 5,
+   "y": 0,
+   "c": "G4",
+   "a": "C",
+   "o": 5,
+   "k": "分子軌域：鍵級與磁性",
+   "s": "隨堂測驗",
+   "src": "113 高醫(26)",
+   "t": "How many unpaired electrons are present in the F₂²⁺ ion? The order of the molecular orbitals is (σ2s)(σ2s*)(σ2p)(π2p)(π2p*)(σ2p*).",
+   "opts": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "fig": null,
+   "ex": "價電子 7 × 2 − 2 = 12（和 O₂ 一樣）：σ2s² σ2s*² σ2p² π2p⁴ π2p*² → 最後兩個電子分開進兩個 π* → 2 個未成對。",
+   "zh": "F₂²⁺ 有幾個未成對電子？分子軌域的順序為 (σ2s)(σ2s*)(σ2p)(π2p)(π2p*)(σ2p*)。",
+   "v": [
+    [
+     "unpaired electron",
+     "未成對電子"
+    ],
+    [
+     "order",
+     "順序"
+    ]
+   ]
+  },
+  {
+   "id": "L13-6",
+   "quiz": 13,
+   "n": 6,
+   "y": 0,
+   "c": "G4",
+   "a": "D",
+   "o": 5,
+   "k": "分子間力、氫鍵與沸點",
+   "s": "隨堂測驗",
+   "src": "112 中山(76)",
+   "t": "How can we explain the fact that CCl₄ is a liquid and CI₄ is a solid at 25°C? Which of the following options is the best explanation?",
+   "opts": [
+    "CCl₄ has a larger dipole moment than CI₄ due to the higher electronegativity of Cl compared to I.",
+    "CI₄ has a larger dipole moment than CCl₄ because there is stronger electron repulsion in the C–I bonds than in the C–Cl bonds.",
+    "London dispersion forces are stronger in CCl₄ than in CI₄ because Cl is more electronegative than I.",
+    "London dispersion forces are stronger in CI₄ than in CCl₄ because CI₄ has a more easily polarizable electron cloud.",
+    "None of the above."
+   ],
+   "fig": null,
+   "ex": "兩者都是正四面體，偶極矩都是 0，(A)(B) 錯。只剩分散力：I 原子大、電子多，電子雲容易變形（極化度大）→ CI₄ 分散力大 → 固體。\n★ 極化度（polarizability）≠ 極性。",
+   "zh": "25 °C 時 CCl₄ 是液體、CI₄ 是固體，下列何者是最好的解釋？",
+   "zo": [
+    "Cl 電負度較大，所以 CCl₄ 偶極矩較大",
+    "C–I 電子排斥較強，所以 CI₄ 偶極矩較大",
+    "Cl 電負度較大，所以 CCl₄ 分散力較強",
+    "CI₄ 電子雲較容易被極化，所以分散力較強",
+    "以上皆非"
+   ],
+   "v": [
+    [
+     "dipole moment",
+     "偶極矩"
+    ],
+    [
+     "electronegativity",
+     "電負度"
+    ],
+    [
+     "London dispersion force",
+     "倫敦分散力"
+    ],
+    [
+     "polarizable",
+     "可極化的"
+    ]
+   ]
+  },
+  {
+   "id": "L13-7",
+   "quiz": 13,
+   "n": 7,
+   "y": 0,
+   "c": "G3",
+   "a": "A",
+   "o": 5,
+   "k": "材料、環境與實驗",
+   "s": "隨堂測驗",
+   "src": "112 高醫(21)",
+   "t": "How to make a p-type semiconductor?",
+   "opts": [
+    "Dope host atoms (Si) with atoms having fewer valence electrons than the host, such as B.",
+    "Dope host atoms (As) with atoms having fewer valence electrons than the host, such as Se.",
+    "Dope host atoms (Si) with atoms having more valence electrons than the host, such as As.",
+    "Dope host atoms (As) with atoms having more valence electrons than the host, such as Ge.",
+    "None of the above."
+   ],
+   "fig": null,
+   "ex": "p 型：摻入比主體少一個價電子的原子 → 產生電洞。Si（14 族）摻 B（13 族）✓。(B) Se 比 As 多、(D) Ge 比 As 少，敘述本身就錯；(C) 是 n 型。\n★ p 型的 p 是 positive，不是磷；摻磷是 n 型。",
+   "zh": "如何製作 p 型半導體？",
+   "zo": [
+    "在 Si 中摻入價電子較少的原子，例如 B",
+    "在 As 中摻入價電子較少的原子，例如 Se",
+    "在 Si 中摻入價電子較多的原子，例如 As",
+    "在 As 中摻入價電子較多的原子，例如 Ge",
+    "以上皆非"
+   ],
+   "v": [
+    [
+     "p-type semiconductor",
+     "p 型半導體"
+    ],
+    [
+     "dope",
+     "摻雜"
+    ],
+    [
+     "host atom",
+     "主體原子"
+    ],
+    [
+     "fewer / more",
+     "較少 / 較多"
+    ]
+   ]
+  },
+  {
+   "id": "L13-8",
+   "quiz": 13,
+   "n": 8,
+   "y": 0,
+   "c": "G4",
+   "a": "D",
+   "o": 5,
+   "k": "分子軌域：鍵級與磁性",
+   "s": "隨堂測驗",
+   "src": "112 中山(80)",
+   "t": "What is the highest occupied molecular orbital of a C₂⁴⁻ ion?",
+   "opts": [
+    "σ2s*",
+    "π2p",
+    "σ2p",
+    "π2p*",
+    "σ2p*"
+   ],
+   "fig": null,
+   "ex": "價電子 4 × 2 + 4 = 12。C₂ 用 π 在 σ 下面的順序：σ2s² σ2s*² π2p⁴ σ2p² π2p*² → 最高有電子的是 π2p*。",
+   "zh": "C₂⁴⁻ 的最高佔據分子軌域（HOMO）是哪一個？",
+   "v": [
+    [
+     "highest occupied molecular orbital",
+     "最高佔據分子軌域（HOMO）"
+    ]
+   ]
+  },
+  {
+   "id": "L13-9",
+   "quiz": 13,
+   "n": 9,
+   "y": 0,
+   "c": "G4",
+   "a": "D",
+   "o": 5,
+   "k": "分子軌域：鍵級與磁性",
+   "s": "隨堂測驗",
+   "src": "112 高醫(67)",
+   "t": "Which statement is correct?",
+   "opts": [
+    "The bond order of He₂⁺ is 1.",
+    "The bond order of Ne₂ is 1.",
+    "The bond order of C₂⁺ is 1.",
+    "N₂ has a larger bond order than N₂²⁻.",
+    "None of the above."
+   ],
+   "fig": null,
+   "ex": "He₂⁺：σ1s² σ1s*¹ → 0.5；Ne₂：16 個價電子 → 0；C₂⁺：7 個 → 1.5；N₂ 10 個 → 3 > N₂²⁻ 12 個 → 2 ✓。\n★ 速算：價電子 10 → 鍵級 3，每多或少 1 個減 0.5。",
+   "zh": "下列何者正確？",
+   "zo": [
+    "He₂⁺ 的鍵級是 1",
+    "Ne₂ 的鍵級是 1",
+    "C₂⁺ 的鍵級是 1",
+    "N₂ 的鍵級比 N₂²⁻ 大",
+    "以上皆非"
+   ]
+  },
+  {
+   "id": "L13-10",
+   "quiz": 13,
+   "n": 10,
+   "y": 0,
+   "c": "G4",
+   "a": "D",
+   "o": 5,
+   "k": "分子間力、氫鍵與沸點",
+   "s": "隨堂測驗",
+   "src": "112 中興(36)",
+   "t": "Which statement of the following about hydrogen bonding is not true?",
+   "opts": [
+    "Hydrogen bonds can be intermolecular (occurring between separate molecules) or intramolecular (occurring among parts of the same molecule)",
+    "Hydrogen atom in molecules is attached by a highly electronegative atom (N, O, F)",
+    "An unpaired electron at least resides on the highly electronegative atom (N, O, F)",
+    "Due to the higher boiling point of H₂O than HF, a H-bond between two H₂O molecules is stronger than a H-bond between two H-F molecules.",
+    "The interactive way of the hydrogen bond is the same as that of dipole-dipole intermolecular interaction"
+   ],
+   "fig": null,
+   "ex": "單一氫鍵其實是 F–H···F 最強。水沸點高是因為每個水分子平均能形成 2 個氫鍵（HF 只有 1 個），不是單一氫鍵比較強 → (D) 錯。\n(C) 原文寫 unpaired electron 是用字不精確，應是 lone pair（孤對），依答案視為正確。",
+   "zh": "下列關於氫鍵的敘述，何者不正確？",
+   "zo": [
+    "氫鍵可以在分子之間，也可以在同一分子內",
+    "H 接在電負度大的 N、O、F 上",
+    "電負度大的原子上至少有一個未成對電子（應是孤對）",
+    "因為 H₂O 沸點比 HF 高，所以水分子間單一氫鍵比 HF 的強",
+    "氫鍵的作用方式和偶極–偶極力相同"
+   ],
+   "v": [
+    [
+     "hydrogen bonding",
+     "氫鍵"
+    ],
+    [
+     "intermolecular / intramolecular",
+     "分子間 / 分子內"
+    ],
+    [
+     "not true",
+     "不正確（選錯的）"
+    ],
+    [
+     "reside",
+     "位於"
+    ],
+    [
+     "boiling point",
+     "沸點"
+    ]
+   ]
+  },
+  {
+   "id": "L13-11",
+   "quiz": 13,
+   "n": 11,
+   "y": 0,
+   "c": "G4",
+   "a": "E",
+   "o": 5,
+   "k": "極性與偶極矩",
+   "s": "隨堂測驗",
+   "src": "112 高醫(88)",
+   "t": "Which of the following molecules has zero net dipole moment?（五個選項是下圖的取代乙烯）",
+   "opts": [
+    "(CH₃)₂C=CCl₂",
+    "順式 CH₃ClC=CClCH₃（兩個 Cl 同側）",
+    "(CH₃)₂C=C(Cl)CH₃",
+    "Cl₂C=C(Cl)CH₃",
+    "反式 CH₃ClC=CClCH₃（兩個 Cl 對角）"
+   ],
+   "fig": "/chem/quiz/L13-11.png",
+   "ex": "(E) 兩個 Cl 在對角、兩個 CH₃ 也在對角，偶極兩兩抵消 → 0。其餘的 Cl 都偏在同一側或數目不對稱，有淨偶極。\n★ 順反異構：反式常常抵消，順式有偶極。",
+   "zh": "下列哪個分子的淨偶極矩為零？",
+   "v": [
+    [
+     "net dipole moment",
+     "淨偶極矩"
+    ],
+    [
+     "zero",
+     "零"
+    ]
+   ]
+  },
+  {
+   "id": "L13-12",
+   "quiz": 13,
+   "n": 12,
+   "y": 0,
+   "c": "G4",
+   "a": "B",
+   "o": 5,
+   "k": "分子間力、氫鍵與沸點",
+   "s": "隨堂測驗",
+   "src": "113 清大(15)",
+   "t": "Which of the following comparisons of the intermolecular dispersion force is incorrect?",
+   "opts": [
+    "C₃H₇OH > C₂H₅OH",
+    "CCl₄ > SiCl₄",
+    "Br₂ > O₂",
+    "Ar > Ne",
+    "CH₃CH₂CH₂Cl > (CH₃)₂CHCl"
+   ],
+   "fig": null,
+   "ex": "分散力看電子數（極化度）和接觸面積。SiCl₄ 的 Si 比 C 大、電子多 → SiCl₄ > CCl₄，(B) 寫反了。(E) 同分子量，直鏈接觸面積大 → 正確。",
+   "zh": "下列分子間分散力的比較，何者錯誤？",
+   "v": [
+    [
+     "comparison",
+     "比較"
+    ],
+    [
+     "intermolecular",
+     "分子間的"
+    ],
+    [
+     "dispersion force",
+     "分散力"
+    ],
+    [
+     "incorrect",
+     "錯誤的"
+    ]
+   ]
+  },
+  {
+   "id": "L13-13",
+   "quiz": 13,
+   "n": 13,
+   "y": 0,
+   "c": "G4",
+   "a": "A",
+   "o": 5,
+   "k": "分子軌域：鍵級與磁性",
+   "s": "隨堂測驗",
+   "src": "112 中山(73)、112 清大(4)",
+   "t": "To remove an electron from each of the following species, which requires the least energy?\nN₂, N₂⁻, N₂²⁻, O₂, O₂⁺",
+   "opts": [
+    "N₂²⁻",
+    "N₂⁻",
+    "O₂",
+    "N₂",
+    "O₂⁺"
+   ],
+   "fig": null,
+   "ex": "N₂ 的最高電子在鍵結軌域 σ2p，最難拿。其餘的最高電子都在反鍵結 π*。帶越多負電、電子彼此排斥越大越好拿 → N₂²⁻（−2 電荷、π* 上 2 個電子）最容易。O₂⁺ 帶正電最難拿。",
+   "zh": "從下列物種各移去一個電子，哪一個需要的能量最少？",
+   "v": [
+    [
+     "remove an electron",
+     "移去一個電子（游離）"
+    ],
+    [
+     "require",
+     "需要"
+    ],
+    [
+     "least energy",
+     "最少能量"
+    ]
+   ]
+  },
+  {
+   "id": "L13-14",
+   "quiz": 13,
+   "n": 14,
+   "y": 0,
+   "c": "G4",
+   "a": "ABCD",
+   "o": 4,
+   "k": "分子軌域：鍵級與磁性",
+   "s": "隨堂測驗",
+   "src": "113 慈濟(22)",
+   "t": "以分子軌域理論（Molecular orbital theory）預測氧氣（O₂）具有順磁性（Paramagnetism）。請問下列敘述何者正確？（多選）",
+   "opts": [
+    "O₂ 的鍵級等於 2",
+    "在成鍵軌域（bonding orbital）中的電子比在反鍵軌域（anti-bonding orbital）中的電子多",
+    "其 π2p 分子軌域的能量高於 σ2p 分子軌域",
+    "O₂ 的分子軌域中有兩個未成對的電子"
+   ],
+   "fig": null,
+   "ex": "答案：全對（多選題，app 只能點一個，點任何一個都算對）。\nO₂ 12 個價電子：鍵結 8、反鍵結 4 → 鍵級 2、鍵結電子較多；O₂ 是 σ2p 在 π2p 下面（π2p 較高）；π* 兩個各 1 個電子 → 2 個未成對。"
+  },
+  {
+   "id": "L13-15",
+   "quiz": 13,
+   "n": 15,
+   "y": 0,
+   "c": "G4",
+   "a": "C",
+   "o": 4,
+   "k": "分子軌域：鍵級與磁性",
+   "s": "隨堂測驗",
+   "src": "112 慈濟(11)",
+   "t": "請問下列氮氧化物何者為順磁性（paramagnetics）？",
+   "opts": [
+    "N₂O₄",
+    "N₂O",
+    "NO₂",
+    "N₂O₃"
+   ],
+   "fig": null,
+   "ex": "數價電子：N₂O₄ 34、N₂O 16、NO₂ 17、N₂O₃ 28。只有 NO₂ 是奇數 → 一定有落單電子 → 順磁。"
+  },
+  {
+   "id": "L13-16",
+   "quiz": 13,
+   "n": 16,
+   "y": 0,
+   "c": "G3",
+   "a": "D",
+   "o": 4,
+   "k": "材料、環境與實驗",
+   "s": "隨堂測驗",
+   "src": "112 義守(20)",
+   "t": "某一材料是由鋁（Al）、鎵（Ga）以及砷（As）等三種元素所組成，該材料內含三種元素的莫耳分率分別為 0.25、0.26 以及 0.49。關於此材料的敘述，何者正確？",
+   "opts": [
+    "因為有鋁的存在，本材料為導體",
+    "本材料為絕緣體",
+    "本材料為 n 型半導體",
+    "本材料為 p 型半導體"
+   ],
+   "fig": null,
+   "ex": "13 族（Al + Ga）0.51 多於 15 族（As）0.49 → 電子不夠 → p 型。平均價電子 3 × 0.51 + 5 × 0.49 = 3.98 < 4。"
+  },
+  {
+   "id": "L13-17",
+   "quiz": 13,
+   "n": 17,
+   "y": 0,
+   "c": "G4",
+   "a": "B",
+   "o": 4,
+   "k": "分子軌域：鍵級與磁性",
+   "s": "隨堂測驗",
+   "src": "114 中國醫(27)",
+   "t": "當氧氣分子（O₂）獲得一個電子後，所得化合物之鍵級（bond order）為多少？",
+   "opts": [
+    "1",
+    "1.5",
+    "2",
+    "2.5"
+   ],
+   "fig": null,
+   "ex": "O₂⁻ 價電子 13：多的電子進反鍵結 π* → 2 − 0.5 = 1.5。"
+  },
+  {
+   "id": "L13-18",
+   "quiz": 13,
+   "n": 18,
+   "y": 0,
+   "c": "G4",
+   "a": "C",
+   "o": 4,
+   "k": "極性與偶極矩",
+   "s": "隨堂測驗",
+   "src": "114 中國醫(30)",
+   "t": "下列哪個化合物是非極性分子？",
+   "opts": [
+    "NCl₃",
+    "PBr₃",
+    "CO₂",
+    "SF₂"
+   ],
+   "fig": null,
+   "ex": "NCl₃、PBr₃：1 對孤對 → 三角錐，極性；SF₂：2 對孤對 → 彎曲，極性；CO₂ 直線，兩個 C=O 偶極抵消 → 非極性。"
+  },
+  {
+   "id": "L13-19",
+   "quiz": 13,
+   "n": 19,
+   "y": 0,
+   "c": "G4",
+   "a": "A",
+   "o": 4,
+   "k": "分子間力、氫鍵與沸點",
+   "s": "隨堂測驗",
+   "src": "114 中國醫(33)",
+   "t": "在氫氧化銨水溶液（NH₄OH(aq)）中，最主要存在於分子間的作用力類型為下列何者？",
+   "opts": [
+    "氫鍵（hydrogen bonding）",
+    "離子鍵結（ionic bonding）",
+    "偶極–偶極作用力（dipole–dipole interaction）",
+    "倫敦分散力（London dispersion force）"
+   ],
+   "fig": null,
+   "ex": "「NH₄OH」其實主要是 NH₃ 溶在水裡，只有少部分解離成 NH₄⁺、OH⁻。NH₃ 和 H₂O 都有 N–H／O–H 和孤對 → 分子間最主要是氫鍵。"
+  },
+  {
+   "id": "L13-20",
+   "quiz": 13,
+   "n": 20,
+   "y": 0,
+   "c": "G4",
+   "a": "D",
+   "o": 4,
+   "k": "分子軌域：鍵級與磁性",
+   "s": "隨堂測驗",
+   "src": "114 中國醫(45)",
+   "t": "根據分子軌域理論（molecular orbital theory），下列哪一個分子的電子組態（electron configuration）可以被描述為：(σ1s)²(σ1s*)²(σ2s)²(σ2s*)²(π2p)⁴(σ2p)²",
+   "opts": [
+    "NO",
+    "HF",
+    "B₂",
+    "CO"
+   ],
+   "fig": null,
+   "ex": "組態寫了 1s，要比全部電子：2 + 2 + 2 + 2 + 4 + 2 = 14。NO 15、HF 10、B₂ 10、CO 6 + 8 = 14 ✓。\n★ 有寫 σ1s 就用總電子數，不是價電子。"
+  },
+  {
+   "id": "L13-21",
+   "quiz": 13,
+   "n": 21,
+   "y": 0,
+   "c": "G4",
+   "a": "C",
+   "o": 4,
+   "k": "極性與偶極矩",
+   "s": "隨堂測驗",
+   "src": "113 中國醫(24)",
+   "t": "下列分子偶極距不為零的有幾個？\nBeCl₂、CBr₄、CS₂、H₂S、ICl₃、O₃、SF₄、SO₃、XeCl₂",
+   "opts": [
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "fig": null,
+   "ex": "非極性：BeCl₂、CS₂、XeCl₂（直線）、CBr₄（四面體）、SO₃（平面三角）。\n極性：H₂S、O₃（彎曲）、ICl₃（T 形）、SF₄（蹺蹺板）→ 4 個。"
+  },
+  {
+   "id": "L13-22",
+   "quiz": 13,
+   "n": 22,
+   "y": 0,
+   "c": "G4",
+   "a": "C",
+   "o": 4,
+   "k": "分子間力、氫鍵與沸點",
+   "s": "隨堂測驗",
+   "src": "113 中國醫(37)",
+   "t": "下列哪些化合物或離子可以與水形成氫鍵？\nCH₃OCH₃, CH₄, F⁻, HCOOH, Na⁺",
+   "opts": [
+    "F⁻, HCOOH",
+    "F⁻, HCOOH, Na⁺",
+    "CH₃OCH₃, HCOOH, F⁻",
+    "CH₃OCH₃, CH₄, F⁻, HCOOH, Na⁺"
+   ],
+   "fig": null,
+   "ex": "能和水形成氫鍵只要有其中一邊：給 H（O–H、N–H）或接 H（N、O、F 的孤對）。CH₃OCH₃ 的 O 能接水的 H ✓；F⁻ 能接 ✓；HCOOH 兩邊都行 ✓；CH₄ 都不行；Na⁺ 和水是離子–偶極。\n★ 醚自己之間沒有氫鍵，但能跟水形成氫鍵。"
+  },
+  {
+   "id": "L13-23",
+   "quiz": 13,
+   "n": 23,
+   "y": 0,
+   "c": "G4",
+   "a": "A",
+   "o": 4,
+   "k": "分子間力、氫鍵與沸點",
+   "s": "隨堂測驗",
+   "src": "113 私醫(17)",
+   "t": "下列何者具有最高之沸點（boiling point）？",
+   "opts": [
+    "CH₃CN（acetonitrile）",
+    "CH₃CHO（acetaldehyde）",
+    "CH₃OCH₃（dimethyl ether）",
+    "CH₃CH₂CH₃（propane）"
+   ],
+   "fig": null,
+   "ex": "四個分子量都在 41～46，都沒有 O–H／N–H，比偶極：C≡N 偶極最大（乙腈約 3.9 D）→ 沸點 82 °C 最高；乙醛 20 °C、二甲醚 −24 °C、丙烷 −42 °C。"
+  },
+  {
+   "id": "L13-24",
+   "quiz": 13,
+   "n": 24,
+   "y": 0,
+   "c": "G4",
+   "a": "B",
+   "o": 4,
+   "k": "極性與偶極矩",
+   "s": "隨堂測驗",
+   "src": "112 中國醫(49)",
+   "t": "下列分子何者極性最大？",
+   "opts": [
+    "CO₂",
+    "CH₃CHO",
+    "C₂H₆",
+    "CH₃Cl"
+   ],
+   "fig": null,
+   "ex": "CO₂、C₂H₆ 偶極矩 0。乙醛的 C=O 偶極約 2.7 D，大於 CH₃Cl 約 1.9 D → 乙醛最大。"
   }
  ]
 }
