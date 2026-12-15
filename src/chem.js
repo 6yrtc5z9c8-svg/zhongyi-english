@@ -354,10 +354,11 @@ let NW = null;
 function openNote(w) { NW = w; cshow('note'); }
 function inline(t) {
   // **粗體**、{104-26} 題號 chip
-  const out = []; const re = /\*\*(.+?)\*\*|\{(1\d{2}|L\d{1,2})-(\d{1,2})\}/g; let m, i = 0;
+  const out = []; const re = /\*\*(.+?)\*\*|\{(1\d{2}|L\d{1,2})-(\d{1,2})\}|\[([^\]]+)\]\((\/[^)\s]+)\)/g; let m, i = 0;
   while ((m = re.exec(t))) {
     if (m.index>i) out.push(t.slice(i, m.index));
     if (m[1]) out.push(el('strong',{textContent:m[1]}));
+    else if (m[4]) out.push(el('a',{className:'nlink', href:m[5], target:'_blank', rel:'noopener', textContent:m[4]}));
     else { const ref = m[2]+'-'+m[3], q = D.byId.get(m[2][0]==='L' ? ref : 'C'+ref); out.push(q ? Object.assign(el('button',{className:'qref'+(last.has(q.id) ? (last.get(q.id).correct ? ' ok' : ' bad') : ''), textContent:ref, title:'做這題'}), {onclick:() => startPractice([q], '筆記 · '+ref)}) : ref); }
     i = re.lastIndex;
   }
