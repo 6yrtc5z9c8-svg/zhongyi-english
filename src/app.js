@@ -192,9 +192,9 @@ $('logout').onclick = () => {
 /* ---------- 作答共用 ---------- */
 function resultNodes(result) {
   const head = result.correct ? '答對了' : '答錯了，已加入待複習';
-  if (!result.reading) return [[head+'　正解：'+result.answer, result.meaning, result.explanation].join('\n')];
+  if (!result.reading) return [[head+'　正解：'+result.answer, result.meaning, hideLocked(result.explanation)].join('\n')];
   const t = result.term, main = [], more = [];
-  for (const line of (result.explanation||'').split('\n')) (line.startsWith(t+' ')||line.startsWith(t+'：')||/^(中國醫考題字|GRE 目標字)：/.test(line) ? main : more).push(line);
+  for (const line of hideLocked(result.explanation||'').split('\n')) (line.startsWith(t+' ')||line.startsWith(t+'：')||/^(中國醫考題字|GRE 目標字)：/.test(line) ? main : more).push(line);
   const box = el('div',{className:'ans'}); box.textContent = main.join('\n');
   const out = [head+'　正解：'+result.answer, box];
   if (result.glosses?.length) {
@@ -530,6 +530,24 @@ function planList() {
 }
 const today0 = () => new Date().toLocaleDateString('sv');
 const MOCK_YEARS = [114,113,112,111,110,109,108,107,106,105,104,103,102,101,100];
+// 保留卷：先鎖起來，到日期才能寫，用來檢驗程式有沒有用（不拿來練、不顯示在解析裡）
+function holdDates() {
+  const p = loadPlan();
+  if (!p.hold) { const d = n => new Date(Date.now()+n*864e5).toLocaleDateString('sv'); p.hold = {'113': d(21), '115': d(49)}; savePlan(p); }
+  return p.hold;
+}
+const isLocked = y => { const h = holdDates()[String(y)]; return !!h && today0() < h; };
+const lockedYears = () => Object.keys(holdDates()).filter(isLocked);
+function hideLocked(text) {
+  const L = lockedYears(); if (!L.length || !text) return text;
+  // 拿掉解析裡提到保留卷年份的地方（例如「104,115 年・115 Q18B」）
+  return text.split('\n').map(line => {
+    if (!L.some(y => line.includes(y))) return line;
+    line = line.replace(/(\d{2,3}(?:\s*[,，、]\s*\d{2,3})*)\s*年/g, (m, ys) => { const k = ys.split(/\s*[,，、]\s*/).filter(y => !L.includes(y)); return k.length ? k.join(',')+' 年' : '（年份保留）'; });
+    line = line.replace(new RegExp('(?:\\b('+L.join('|')+'))\\s*Q\\d+[A-D]?(?:題目)?','g'), '').replace(/[；;]\s*(?=[；;]|$)/g, '').replace(/(·|・)\s*$/,'').replace(/(·|・)\s*[；;]\s*/g, '$1 ').trim();
+    return line;
+  }).join('\n');
+}
 const pdf = y => extra0?.exams?.[y]?.src || '';
 const SECN = {vocab:'單字', grammar:'文法', cloze:'克漏字', discourse:'篇章', reading:'閱讀'};
 function stepsFor(title) {
@@ -821,8 +839,10 @@ async function renderToday() {
   } else if (phase<3) nodes.push(card('第 4 步｜文章', el('p',{textContent:'這階段的文章都完成了！可以先重做克漏字錯最多的篇，或到「考單字」選分類加練。'})));
   // 3 每週模考（線上作答）
   const log = p.mock || [], last = log.at(-1), since = last ? Math.round((new Date(today0())-new Date(last.date))/864e5) : 99;
-  const yearsNow = phase>=3 ? [113,114,115,...MOCK_YEARS] : MOCK_YEARS.filter(y => y<=112);
-  let next = yearsNow.find(y => !log.some(m => m.y===y) && !(y===115 && p.base?.date));
+  const yearsNow = (phase>=3 ? [113,114,115,...MOCK_YEARS] : MOCK_YEARS.filter(y => y<=112)).filter(y => !isLocked(y));
+  // 保留卷到期就優先寫（這才是真正的檢驗）
+  const heldOpen = Object.keys(holdDates()).map(Number).find(y => !isLocked(y) && !log.some(m => m.y===y));
+  let next = heldOpen || yearsNow.find(y => !log.some(m => m.y===y) && !(y===115 && p.base?.date));
   if (phase===4) {
     const worstM = [...log].sort((a,b) => (b.wrong?.length||0)-(a.wrong?.length||0))[0];
     if (worstM && !log.some(m => m.y===worstM.y && m.date>=new Date(Date.now()-21*864e5).toLocaleDateString('sv') && m!==worstM)) next = next || worstM.y;
@@ -840,7 +860,9 @@ async function renderToday() {
       el('small',{textContent: m.sec ? Object.entries(m.sec).map(([k,v]) => SECN[k]+' '+v[0]+'/'+v[1]).join('・') : '字彙 '+m.v+'・克漏字 '+m.c+'・閱讀 '+m.r})))));
   }
   nodes.push(el('details',{className:'tcard'}, el('summary',{textContent:'其他年度（自己選）'}),
-    el('div',{}, ...Object.keys(extra0?.exams||{}).map(Number).sort((a,b)=>b-a).map(y => btn(y+(log.some(m=>m.y===y)?' ✓':''), () => renderExam(y), true)))));
+    el('div',{}, ...Object.keys(extra0?.exams||{}).map(Number).sort((a,b)=>b-a).map(y => isLocked(y) ? el('button',{className:'secondary', disabled:true, textContent:y+' 🔒'}) : btn(y+(log.some(m=>m.y===y)?' ✓':''), () => renderExam(y), true))),
+    el('div',{className:'hold'}, el('p',{className:'muted', textContent:'保留卷：先不看、不練，到日期才寫，用來檢驗分數有沒有進步。可以改開放日期：'}),
+      ...Object.entries(holdDates()).map(([y, d]) => { const i = el('input',{type:'date', value:d}); i.onchange = () => { const q = loadPlan(); q.hold = {...holdDates(), [y]: i.value}; savePlan(q); renderToday(); }; return el('label',{className:'trow'}, el('span',{textContent:y+' 年'+(isLocked(y)?' 🔒':' 已開放')}), i); }))));
   // 進度
   const prog = el('details',{}, el('summary',{textContent:'文章進度 '+list.filter(finished).length+' / '+list.length}),
     ...list.map(t => { const a = el('a',{href:'#', textContent:(finished(t)?'✓ ':'　')+shortTitle(t)}); a.onclick = e => { e.preventDefault(); openPassage(t); }; return el('div',{}, a); }));
@@ -864,6 +886,7 @@ async function renderToday() {
 /* ---------- 歷屆線上作答 ---------- */
 let examTimer = null;
 function renderExam(year, mode='full', isBase=false) {
+  if (isLocked(year)) { toast(year+' 年是保留卷，'+holdDates()[String(year)]+' 才開放'); return; }
   const ex = extra0?.exams?.[year];
   const box = $('today');
   if (!ex) { box.replaceChildren(el('p',{textContent:'找不到這一年的資料。'})); return; }
