@@ -184,3 +184,5 @@ button.qref.ok{border-color:#214e3d;color:#214e3d;background:#eef1e6}button.qref
 .qzh{margin-top:8px;padding:8px 10px;background:#f6efdc;border-radius:8px}.qzh p{font-size:15px;color:#4a3a1a;margin:2px 0}.qzh b{font-size:12px;color:#9A6E28}
 .qzo{display:block;font-size:14px;color:#7a6a4a;margin-left:26px}
 .qex{margin:8px 0;padding:8px 10px;background:#eef1e6;border-radius:8px;line-height:1.7}
+
+.qv{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.qv b{font-size:12px;color:#9A6E28;margin-right:2px}.qv span{font-size:14px;background:#eef3f8;border-radius:6px;padding:2px 7px;color:#33475b}.qv i{font-style:normal;font-weight:600;color:#1f3550}
