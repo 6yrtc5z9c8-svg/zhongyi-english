@@ -692,9 +692,13 @@ async function renderToday() {
     const seen = new Set([...g.learned, ...g.known]);
     const dueN = dueOf(book);
     const remain = order.filter(w => !seen.has(w)).length;
-    const perNow = phase===4 ? 0 : phase===3 ? (remain ? 15 : 0) : Math.max(10, (g.per || def) - (heavy ? 10 : 0));
+    // 第 1 階段先專心背 960 和醫學術語：中高階單字暫停新字（到期的照常複習），960 背完或第 5 週起再開始
+    const paused = key==='mid' && phase===1;
+    const perNow = paused ? 0 : phase===4 ? 0 : phase===3 ? (remain ? 15 : 0) : Math.max(10, (g.per || def) - (heavy ? 10 : 0));
+    if (paused && g.today?.date===today0() && !g.today.finished && g.today.terms?.length) { g.today = {date:today0(), terms:[]}; savePlan(p); }
     if (g.today?.date!==today0()) { g.today = {date:today0(), terms: order.filter(w => !seen.has(w) && look(w)).slice(0, perNow)}; savePlan(p); }
-    if (!g.today.terms.length && !dueN && phase>=3) return;
+    if (!g.today.terms.length && !dueN && (phase>=3 || paused)) return;
+    if (paused && !g.today.terms.length) { nodes.push(card(step+'｜'+label+'（暫停新字）', el('p',{className:'muted', textContent:'960 背完或第 5 週起再開始背新字，現在只複習到期的 '+dueN+' 個。'}), btn('複習 '+dueN+' 字', () => startReview(book)))); return; }
     const t = g.today, left = order.filter(w => !seen.has(w)).length;
     const list = el('div',{className:'nw'});
     for (const w of t.terms) {
