@@ -181,3 +181,6 @@ button.qref.ok{border-color:#214e3d;color:#214e3d;background:#eef1e6}button.qref
 .cfg{padding:8px 0;border-bottom:1px dashed rgba(0,0,0,.12);line-height:1.7}
 .cfw{color:#214e3d;cursor:pointer}
 .cfw.today{background:#f3e6c4;border-radius:3px;padding:0 3px}
+.qzh{margin-top:8px;padding:8px 10px;background:#f6efdc;border-radius:8px}.qzh p{font-size:15px;color:#4a3a1a;margin:2px 0}.qzh b{font-size:12px;color:#9A6E28}
+.qzo{display:block;font-size:14px;color:#7a6a4a;margin-left:26px}
+.qex{margin:8px 0;padding:8px 10px;background:#eef1e6;border-radius:8px;line-height:1.7}

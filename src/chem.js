@@ -235,8 +235,9 @@ async function record(items, m) {
 }
 function qimg(q) {
   if (q.t) return el('div',{className:'qtext'}, ...q.t.split('\n').map(l => el('p',{textContent:l})),
+    q.zh ? el('div',{className:'qzh'}, el('b',{textContent:'中譯　'}), ...q.zh.split('\n').map(l => el('p',{textContent:l}))) : null,
     q.fig ? Object.assign(el('div',{className:'cimgbox', title:'點圖放大／縮回'}, el('img',{className:'cimg', src:q.fig, alt:'題圖'})), {onclick(){ this.classList.toggle('zoom'); }}) : null,
-    el('ol',{className:'qopts'}, ...q.opts.map((o, i) => el('li',{}, el('b',{textContent:'('+'ABCDE'[i]+') '}), o))));
+    el('ol',{className:'qopts'}, ...q.opts.map((o, i) => el('li',{}, el('b',{textContent:'('+'ABCDE'[i]+') '}), o, q.zo ? el('span',{className:'qzo', textContent:q.zo[i]}) : null))));
   const box = el('div',{className:'cimgbox', title:'點圖放大／縮回'}, el('img',{className:'cimg', src:img(q), alt:yname(q)}));
   box.onclick = () => box.classList.toggle('zoom');
   return box;
@@ -266,6 +267,7 @@ function reveal(q, fb, verdict) {
   put(fb,
     verdict ? el('strong',{textContent:verdict}) : null,
     q.a ? el('div',{className:'ans', textContent:'正解：'+ansText(q.a)}) : null,
+    q.ex ? el('div',{className:'qex'}, el('span',{className:'lb', textContent:'解析　'}), q.ex) : null,
     el('div',{}, el('span',{className:'lb', textContent:'考點　'}), q.k),
     el('div',{className:'muted', textContent:T(q.c).part+' › '+T(q.c).name+' · '+q.s.replace('・否定','（否定題）')}),
     el('div',{className:'recyc', textContent:(q.quiz ? '中國醫' : '這個考點')+'考過：'+D.cyears.get(q.k).join('、')+' 年'}),
