@@ -412,12 +412,12 @@ function mdRender(md, w) {
 }
 function renderNote() {
   const ws = Object.keys(D.notes).map(Number).sort((a, b) => a-b);
-  if (!NW || !D.notes[NW]) NW = ws.includes(Math.min(currentWeek(), 13)) ? Math.min(currentWeek(), 13) : ws[ws.length-1];
-  const wk = D.weeks.find(x => x.w===NW);
-  const pick = el('div',{className:'chips'}, ...D.weeks.filter(w => w.w<=13).map(w => { const has = !!D.notes[w.w]; const b = btn('第 '+w.w+' 週', () => { NW = w.w; renderNote(); }, (w.w===NW ? '' : 'secondary ')+'chip'); b.disabled = !has; if (!has) b.title = '這週的筆記會在前一週週日做好'; return b; }));
+  if (NW == null || !D.notes[NW]) NW = ws.includes(Math.min(currentWeek(), 13)) ? Math.min(currentWeek(), 13) : ws.filter(w => w > 0).pop();
+  const wk = NW === 0 ? {title:'必背常數與數值'} : D.weeks.find(x => x.w===NW);
+  const pick = el('div',{className:'chips'}, ...(D.notes[0] ? [btn('必背', () => { NW = 0; renderNote(); }, (NW===0 ? '' : 'secondary ')+'chip')] : []), ...D.weeks.filter(w => w.w<=13).map(w => { const has = !!D.notes[w.w]; const b = btn('第 '+w.w+' 週', () => { NW = w.w; renderNote(); }, (w.w===NW ? '' : 'secondary ')+'chip'); b.disabled = !has; if (!has) b.title = '這週的筆記會在前一週週日做好'; return b; }));
   put($('cnotes'), pick,
-    el('h2',{className:'ntitle', textContent:'第 '+NW+' 週 · '+wk.title}),
-    el('p',{className:'muted', textContent:wk.from+'–'+wk.to+'　題號可以點，直接做那一題；綠色是答對過、紅色是答錯過。'}),
+    el('h2',{className:'ntitle', textContent:(NW===0 ? '' : '第 '+NW+' 週 · ')+wk.title}),
+    el('p',{className:'muted', textContent:(NW===0 ? '' : wk.from+'–'+wk.to+'　')+'題號可以點，直接做那一題；綠色是答對過、紅色是答錯過。'}),
     mdRender(D.notes[NW], NW),
     btn('回到計畫頁', () => cshow('plan'), 'wide secondary'));
   window.scrollTo(0, 0);
