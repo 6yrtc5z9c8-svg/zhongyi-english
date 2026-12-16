@@ -630,6 +630,7 @@ async function cmuPractice(request,env,db,model){
       ' Return JSON only: sentence (one ____ blank), answer (exact text), distractors (array of 3 different unambiguously wrong English choices of parallel form), meaning (Traditional Chinese meaning of target), explanation (Traditional Chinese rationale, distractor distinctions and translation).';
     for(let i=0;i<2;i++){
       const {response}=await env.AI.run(model,{messages:[{role:'system',content:prompt},{role:'user',content:JSON.stringify({target})}],max_tokens:650});
+      if(body.debug)return Response.json({target,kind,raw:response});
       try{item=typeof response==='string'?JSON.parse(response.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,'')):response}catch{item=null}
       if(cmuValid(item,target,kind))break;
       item=null;
