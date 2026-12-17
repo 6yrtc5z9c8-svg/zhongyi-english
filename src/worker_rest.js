@@ -617,7 +617,7 @@ async function cmuPractice(request,env,db,model){
   if(typeof bank!=='string'||!Object.hasOwn(cmuBanks,bank)||typeof mode!=='string'||
     !(mode==='mix'||Object.hasOwn(cmuTasks,mode))||typeof review!=='boolean')return fail('請重新選擇範圍');
   const pool=JSON.stringify(cmuBanks[bank]);
-  let item,target,kind;
+  let item=null,target,kind;
   if(review){
     item=await db.prepare("SELECT p.* FROM cmu_practice p WHERE target IN (SELECT value FROM json_each(?)) AND (?='mix' OR mode=?) AND choice<>answer AND NOT EXISTS (SELECT 1 FROM cmu_practice c WHERE c.sentence=p.sentence AND c.target=p.target AND c.choice=c.answer AND c.answered>=p.answered) ORDER BY random() LIMIT 1").bind(pool,mode,mode).first();
     if(!item)return fail('這個範圍目前沒有待複習的錯題',404);
@@ -626,14 +626,31 @@ async function cmuPractice(request,env,db,model){
   }else{
     kind=mode==='mix'?cmuMode(Math.random()):mode;
     target=(await db.prepare('SELECT j.value AS term FROM json_each(?) j LEFT JOIN (SELECT target,max(created) AS seen FROM cmu_practice GROUP BY target) p ON p.target=j.value ORDER BY p.seen,random() LIMIT 1').bind(pool).first()).term;
-    const prompt='Write one original academic English entrance exam cloze. '+cmuTasks[kind]+
+    const prompt0='Write one original academic English entrance exam cloze. '+cmuTasks[kind]+
       ' Return JSON only: sentence (one ____ blank), answer (exact text), distractors (array of 3 different unambiguously wrong English choices of parallel form), meaning (Traditional Chinese meaning of target), explanation (Traditional Chinese rationale, distractor distinctions and translation).';
-    for(let i=0;i<2;i++){
-      const {response}=await env.AI.run(model,{messages:[{role:'system',content:prompt},{role:'user',content:JSON.stringify({target})}],max_tokens:650});
-      if(body.debug)return Response.json({target,kind,raw:response});
-      try{item=typeof response==='string'?JSON.parse(response.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,'')):response}catch{item=null}
-      if(cmuValid(item,target,kind))break;
-      item=null;
+    // Llama 3.3 常把中文欄位留空、改變底線長度、忽略 logic/grammar 題型：
+    // 改成兩段式——先只出英文題目（附各題型範例），再另外請它寫中文解析；字義優先用字庫。
+    const parse=r=>{try{return typeof r==='string'?JSON.parse(r.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,'')):r}catch{return null}};
+    const norm=x=>{if(!x||typeof x!=='object')return x;for(const k of ['sentence','answer','meaning','explanation'])if(typeof x[k]==='string')x[k]=x[k].trim();if(typeof x.sentence==='string')x.sentence=x.sentence.replace(/_{2,}/g,'____');if(Array.isArray(x.distractors))x.distractors=x.distractors.map(d=>String(d).trim());return x};
+    const tryKinds=kind==='pair'||kind==='context'?[kind,kind]:[kind,kind,'context'];
+    for(const k of tryKinds){
+      const {response}=await env.AI.run(model,{messages:[{role:'system',content:cmuEnPrompt(k)},{role:'user',content:JSON.stringify({target})}],max_tokens:400});
+      const x=norm(parse(response));
+      if(body.debug)return Response.json({target,kind:k,raw:response});
+      if(x&&cmuValid({...x,meaning:'字',explanation:'解'},target,k)){item=x;kind=k;break}
+    }
+    if(item){
+      const bankRow=await db.prepare("SELECT meaning FROM words WHERE lower(term)=lower(?) UNION ALL SELECT meaning FROM reading_words WHERE lower(term)=lower(?) LIMIT 1").bind(target,target).first().catch(()=>null);
+      let zh=null;
+      try{
+        const {response}=await env.AI.run(model,{messages:[{role:'system',content:'你是台灣後中醫英文家教。只回傳 JSON：{"meaning":"目標字在本句的繁體中文意思（15字內）","explanation":"繁體中文解析：為何正解對、三個干擾選項各錯在哪，最後附整句中文翻譯（共 250 字內）"}。必須用繁體中文。'},{role:'user',content:JSON.stringify({target,sentence:item.sentence,answer:item.answer,distractors:item.distractors})}],max_tokens:600});
+        zh=norm(parse(response));
+      }catch{}
+      item.meaning=(bankRow?.meaning&&/[一-鿿]/.test(bankRow.meaning)?bankRow.meaning:zh?.meaning||'').slice(0,120);
+      item.explanation=(zh?.explanation||'').slice(0,1600);
+      if(!/[一-鿿]/.test(item.meaning))item.meaning='（字庫無此字）';
+      if(!/[一-鿿]/.test(item.explanation))item.explanation='（這題暫無中文解析）正解：'+item.answer;
+      if(!cmuValid(item,target,kind))item=null;
     }
     if(!item)return fail('題目未通過格式檢查，請重新出題',502);
   }
@@ -646,4 +663,14 @@ async function cmuPractice(request,env,db,model){
   await db.prepare('INSERT INTO cmu_practice(id,target,mode,sentence,options,answer,meaning,explanation,created) VALUES(?,?,?,?,?,?,?,?,?)')
     .bind(uid,target,kind,item.sentence,JSON.stringify(options),item.answer,item.meaning,item.explanation,Date.now()).run();
   return Response.json({id:uid,mode:kind,sentence:item.sentence,options});
+}
+
+function cmuEnPrompt(k){
+  const ex={
+    pair:['Blank the target word itself inside a fixed collocation (e.g. "abide by", "abstain from").','{"sentence":"Members must ____ by the rules of the association at all times.","answer":"abide","distractors":["abate","abet","abhor"]}'],
+    context:['Blank the target word itself. The sentence must contain two clues that make only the target fit; distractors are similar-looking or near-synonym words of the same part of speech.','{"sentence":"Although the data were limited, her ____ reading of the results impressed even the most skeptical reviewers.","answer":"astute","distractors":["astral","austere","abstruse"]}'],
+    logic:['The target word must APPEAR UNCHANGED in the sentence (not blanked). Blank a discourse connector instead (however, therefore, although, because, thus, nevertheless, whereas...). The answer is the connector; distractors are three other connectors.','{"sentence":"The treatment alleviated the symptoms; ____, it did not cure the underlying disease.","answer":"however","distractors":["therefore","moreover","consequently"]}'],
+    grammar:['The target word must APPEAR UNCHANGED in the sentence (not blanked). Blank a grammar point (verb tense/agreement, relative pronoun, participle). The answer is the correct form; distractors are wrong forms.','{"sentence":"The committee, whose members ____ to abstain from voting, postponed the decision.","answer":"had agreed","distractors":["has agreeing","agree to","agreeing"]}']
+  }[k];
+  return 'You write one original sentence-level cloze question for a Taiwanese medical-school entrance English exam. '+ex[0]+' Use exactly one blank written as ____ (four underscores). Options use only English letters, spaces, hyphens. Return JSON only with keys sentence, answer, distractors (exactly 3). Example: '+ex[1];
 }
