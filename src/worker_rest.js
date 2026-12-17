@@ -606,6 +606,7 @@ async function cmuPractice(request,env,db,model){
   if(!body)return fail('請求格式錯誤');
   const {bank,mode,review,id,choice}=body;
   await db.prepare('CREATE TABLE IF NOT EXISTS cmu_practice(id TEXT PRIMARY KEY,target TEXT,mode TEXT,sentence TEXT,options TEXT,answer TEXT,meaning TEXT,explanation TEXT,created INTEGER,choice TEXT,answered INTEGER)').run();
+  if(body.resetBefore&&typeof body.resetBefore==='number'){const r=await db.prepare('DELETE FROM cmu_practice WHERE created<?').bind(body.resetBefore).run();return Response.json({deleted:r.meta?.changes??0})}
   if(new URL(request.url).pathname==='/api/practice/answer'){
     if(typeof id!=='string'||typeof choice!=='string')return fail('答案格式錯誤');
     const q=await db.prepare('SELECT * FROM cmu_practice WHERE id=?').bind(id).first();
