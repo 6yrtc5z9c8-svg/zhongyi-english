@@ -312,6 +312,12 @@ export default {
         if (!r.ok) return json({error:'試題來源暫時抓不到（'+r.status+'）'},502);
         return new Response(r.body, {headers:{'Content-Type':'application/pdf','Cache-Control':'private, max-age=86400'}});
       }
+      if (request.method === 'GET' && url.pathname === '/api/reading/bookdiag') {
+        // 唯讀：某單字本的字何時加入、目前盒數與到期日
+        const b = url.searchParams.get('book') || 'GRE 960 單字本';
+        const rows = (await db.prepare("SELECT rw.term, s.ord AS added, p.box, p.due, p.updated FROM reading_words rw JOIN reading_sentences s ON s.id=rw.sentence LEFT JOIN reading_progress p ON p.term=rw.exam WHERE rw.passage=? ORDER BY s.ord DESC LIMIT 400").bind(b).all()).results;
+        return json({n: rows.length, rows});
+      }
       if (request.method === 'GET' && url.pathname === '/api/reading/diag') {
         // 檢查到期字的來源（唯讀）
         const now = Date.now();
