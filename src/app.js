@@ -703,7 +703,16 @@ async function renderToday() {
     const paused = key==='mid' && phase===1;
     const perNow = paused ? 0 : phase===4 ? 0 : phase===3 ? (remain ? 15 : 0) : Math.max(10, (g.per || def) - (heavy ? 10 : 0));
     if (paused && g.today?.date===today0() && !g.today.finished && g.today.terms?.length) { g.today = {date:today0(), terms:[]}; savePlan(p); }
-    if (g.today?.date!==today0()) { g.today = {date:today0(), terms: order.filter(w => !seen.has(w) && look(w)).slice(0, perNow)}; savePlan(p); }
+    if (g.today?.date!==today0()) {
+      // 前一天背了但忘了按「這組背完了」：那組沒按「我會」的字自動補進複習（今天就到期），不會漏掉
+      const prev = g.today;
+      if (prev?.date && !prev.finished && prev.terms?.length) {
+        const miss = prev.terms.filter(w => !g.known.includes(w) && !g.learned.includes(w) && look(w));
+        if (miss.length) { g.learned.push(...miss); (async () => { for (const w of miss) { const r = look(w); try { await api('review/add', {book, term:r[0], meaning:r[1], line: (key==='med' ? '' : r[2]) || r[0]+'：'+r[1]}); } catch {} } toast('昨天'+label+'的 '+miss.length+' 字沒按「這組背完了」，已自動加進今天的複習'); state(true); })(); }
+        for (const w of miss) seen.add(w);
+      }
+      g.today = {date:today0(), terms: order.filter(w => !seen.has(w) && look(w)).slice(0, perNow)}; savePlan(p);
+    }
     if (!g.today.terms.length && !dueN && (phase>=3 || paused)) return;
     if (paused && !g.today.terms.length) { nodes.push(card(step+'｜'+label+'（暫停新字）', el('p',{className:'muted', textContent:'960 背完或第 5 週起再開始背新字，現在只複習到期的 '+dueN+' 個。'}), btn('複習 '+dueN+' 字', () => startReview(book)))); return; }
     const t = g.today, left = order.filter(w => !seen.has(w)).length;
