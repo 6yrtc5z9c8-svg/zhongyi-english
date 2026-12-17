@@ -632,18 +632,26 @@ async function cmuPractice(request,env,db,model){
     // 改成兩段式——先只出英文題目（附各題型範例），再另外請它寫中文解析；字義優先用字庫。
     const parse=r=>{try{return typeof r==='string'?JSON.parse(r.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,'')):r}catch{return null}};
     const norm=x=>{if(!x||typeof x!=='object')return x;for(const k of ['sentence','answer','meaning','explanation'])if(typeof x[k]==='string')x[k]=x[k].trim();if(typeof x.sentence==='string')x.sentence=x.sentence.replace(/_{2,}/g,'____');if(Array.isArray(x.distractors))x.distractors=x.distractors.map(d=>String(d).trim());return x};
-    const tryKinds=kind==='pair'||kind==='context'?[kind,kind]:[kind,kind,'context'];
+    const tryKinds=kind==='pair'||kind==='context'?[kind,kind,kind]:[kind,kind,'context'];
     for(const k of tryKinds){
       const {response}=await env.AI.run(model,{messages:[{role:'system',content:cmuEnPrompt(k)},{role:'user',content:JSON.stringify({target})}],max_tokens:400});
       const x=norm(parse(response));
-      if(body.debug)return Response.json({target,kind:k,raw:response});
-      if(x&&cmuValid({...x,meaning:'字',explanation:'解'},target,k)){item=x;kind=k;break}
+      if(!(x&&cmuValid({...x,meaning:'字',explanation:'解'},target,k)))continue;
+      // 另一次獨立作答：AI 沒看到答案，解出來要一致、且認為只有一個選項成立，才收這題（擋掉多解題）
+      let ok=false;
+      try{
+        const opts=[x.answer,...x.distractors].sort(()=>Math.random()-.5);
+        const {response}=await env.AI.run(model,{messages:[{role:'system',content:'You are a strict English exam reviewer. Solve the cloze. Then judge whether EXACTLY ONE option is grammatical and natural in the blank; if two or more options could reasonably fit, unique is false. Return JSON only: {"answer":"<option>","unique":true|false}'},{role:'user',content:JSON.stringify({sentence:x.sentence,options:opts})}],max_tokens:60});
+        const v=parse(response);
+        ok=v&&String(v.answer).trim().toLowerCase()===x.answer.toLowerCase()&&v.unique===true;
+      }catch{}
+      if(ok){item=x;kind=k;break}
     }
     if(item){
       const bankRow=await db.prepare("SELECT meaning FROM words WHERE lower(term)=lower(?) UNION ALL SELECT meaning FROM reading_words WHERE lower(term)=lower(?) LIMIT 1").bind(target,target).first().catch(()=>null);
       let zh=null;
       try{
-        const {response}=await env.AI.run(model,{messages:[{role:'system',content:'你是台灣後中醫英文家教。只回傳 JSON：{"meaning":"目標字在本句的繁體中文意思（15字內）","explanation":"繁體中文解析：為何正解對、三個干擾選項各錯在哪，最後附整句中文翻譯（共 250 字內）"}。必須用繁體中文。'},{role:'user',content:JSON.stringify({target,sentence:item.sentence,answer:item.answer,distractors:item.distractors})}],max_tokens:600});
+        const {response}=await env.AI.run(model,{messages:[{role:'system',content:'你是台灣後中醫英文家教。使用者給的 answer 就是正解，解析必須以它為正解，不可改成別的選項。只回傳 JSON：{"meaning":"目標字在本句的繁體中文意思（15字內）","explanation":"繁體中文解析：為何正解對、三個干擾選項各錯在哪，最後附整句中文翻譯（共 250 字內）"}。必須用繁體中文。'},{role:'user',content:JSON.stringify({target,sentence:item.sentence,answer:item.answer,distractors:item.distractors})}],max_tokens:600});
         zh=norm(parse(response));
       }catch{}
       item.meaning=(bankRow?.meaning&&/[一-鿿]/.test(bankRow.meaning)?bankRow.meaning:zh?.meaning||'').slice(0,120);
