@@ -123,7 +123,7 @@ $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.d
 /* ---------- 狀態 ---------- */
 let info0 = null;
 function shortTitle(title) {
-  if (['歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本','醫學術語本'].includes(title)) return title;
+  if (['歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本','醫學術語本','AWL 單字本'].includes(title)) return title;
   const p = info0?.passages.find(x => x.title===title), [a, b=''] = title.split('｜');
   const name = (b.replace(/^[A-Za-z’' -]{12,}(?=[^\x00-\x7f])/,'') || b || a).trim();
   const n = title.startsWith('GRE') ? 'G'+(a.match(/\d+/)?.[0] || '') : title.startsWith('補充') ? (a.match(/R\d+/)?.[0] || '') : title.startsWith('真題風格') ? (a.match(/E\d+/)?.[0] || '') : p ? String(p.ord+1).padStart(2,'0') : '';
@@ -481,7 +481,7 @@ function mergePlan(a, b) {
   const mk = new Map();
   for (const x of [...(b.mock||[]), ...(a.mock||[])]) mk.set(x.y, x);
   out.mock = [...mk.values()].sort((x, y) => x.date<y.date ? -1 : 1);
-  for (const K of ['g960','mid','idiom','med']) if (a[K] || b[K]) {
+  for (const K of ['g960','mid','idiom','med','awl']) if (a[K] || b[K]) {
     const ga = a[K] || {}, gb = b[K] || {};
     out[K] = {...gb, ...ga, learned:[...new Set([...(gb.learned||[]), ...(ga.learned||[])])], known:[...new Set([...(gb.known||[]), ...(ga.known||[])])]};
     if (gb.today?.date && (!ga.today?.date || gb.today.date>ga.today.date || (gb.today.date===ga.today.date && gb.today.finished))) out[K].today = gb.today;
@@ -585,7 +585,7 @@ async function renderToday() {
   const finalW = Math.max(3, Math.round(totalW*0.18));
   const phase = daysLeft <= finalW*7 ? 4 : (left960===0 && leftMid===0) || week>=10 ? 3 : (left960===0 || week>=5) ? 2 : 1;
   const PH = {
-    1:['打底：背 960', '先複習（每天上限 60 字），再背 960 每天 25 個、醫學術語 10 個；中高階暫停新字；文章讀 E、R 系列；每週一份 100–112 年。', 25, 10],
+    1:['打底：背 960', '先複習（每天上限 60 字），再背 960 每天 25 個、醫學術語 10 個、AWL 10 個；中高階暫停新字；文章讀 E、R 系列；每週一份 100–112 年。', 25, 10],
     2:['補中高階字', '960 還沒背完的照常背完、背完就只剩複習；中高階每天 15 個；文章讀完 GRE 系列；每週一份 100–112 年。', 25, 15],
     3:['練題：文章與模考', '以複習為主（還沒背完的字每天少量補 15 個）；重做克漏字錯最多的文章；寫 113–115 年當真正的模考。', 0, 0],
     4:['考前總複習', '歷屆考過的字全部看一輪；重寫錯最多的模考；每天保持複習，不再加新東西。', 0, 0]};
@@ -594,12 +594,12 @@ async function renderToday() {
   if (p.phaseApplied!==phase) {
     p.g960 ??= {learned:[], known:[]}; p.mid ??= {learned:[], known:[]};
     p.g960.per = PH[phase][2] || 25; p.mid.per = PH[phase][3] || 15;
-    for (const K of ['g960','mid','idiom','med']) if (p[K]?.today && !p[K].today.finished) p[K].today.date = '';
+    for (const K of ['g960','mid','idiom','med','awl']) if (p[K]?.today && !p[K].today.finished) p[K].today.date = '';
     p.phaseApplied = phase; savePlan(p);
   }
   // 複習清不完就自動少給新字
   const bookDue = t => info0.passages.find(x => x.title===t)?.due || 0;
-  const heavy = bookDue('GRE 960 單字本') + bookDue('中高階單字本') + bookDue('片語單字本') + bookDue('醫學術語本') > 150;
+  const heavy = bookDue('GRE 960 單字本') + bookDue('中高階單字本') + bookDue('片語單字本') + bookDue('醫學術語本') + bookDue('AWL 單字本') > 150;
   const bar = (n, total) => el('span',{className:'pbar'}, el('i',{style:'width:'+Math.round(100*n/Math.max(1,total))+'%'}));
   const dateIn = el('input',{type:'date', value:p.examDate}); dateIn.onchange = () => { if (dateIn.value) { p.examDate = dateIn.value; p.phaseApplied = 0; savePlan(p); renderToday(); } };
   const mocksDone = (p.mock||[]).length;
@@ -626,7 +626,7 @@ async function renderToday() {
   const dueOf = t => info0.passages.find(x => x.title===t)?.due || 0;
   // 1 今天的兩篇：複習歷屆文章裡的重要單字（輪流）
   const pkey = t => { const m = t.match(/^Passage (\d+)/); return m ? +m[1] : 50 + (info0.passages.find(x => x.title===t)?.ord || 0); };
-  const BOOKS = ['歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本','醫學術語本'];
+  const BOOKS = ['歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本','醫學術語本','AWL 單字本'];
   const exPass = info0.passages.map(x => x.title).filter(t => rankOf(t)<0 && !BOOKS.includes(t)).sort((a, b) => pkey(a) - pkey(b));
   if (exPass.length) {
     p.rev ??= {i:0};
@@ -808,6 +808,8 @@ async function renderToday() {
   newCard('mid', '第 3 步', '中高階單字', extra0?.mid, '中高階單字本', 15, '歷屆閱讀與學術文章常見字，看懂克漏字和閱讀靠它們。');
   newCard('med', '第 3.2 步', '醫學術語', (extra0?.med||[]).map(x => x.t), '醫學術語本', 10,
     '科別、疾病、症狀、檢查和治療的英文，附字根拆解（-itis 發炎、-ectomy 切除、hepat- 肝）。慈濟、義守常考，中國醫閱讀也常出現。', new Map((extra0?.med||[]).map(x => [x.t, x])));
+  newCard('awl', '第 3.3 步', 'AWL 學術字彙', extra0?.awl, 'AWL 單字本', 10,
+    'AWL 裡不在 960 和中高階清單的字，依常用程度排序。前面多是常用字，會的直接按「我會」，不會進複習。');
   if (phase>=2 || left960===0) newCard('idiom', '第 3.5 步', '片語慣用語', (extra0?.idioms||[]).map(x => x.t), '片語單字本', 10,
     '慣用語、片語動詞和常見字的特殊意思（如 weigh、temper、yield）。背完 960 後單字題最常錯在這類。', new Map((extra0?.idioms||[]).map(x => [x.t, x])));
   const allDue = info0.reading.due;
@@ -1205,7 +1207,7 @@ function confusablesBox(terms) {
 }
 let revFrom = '';
 // 文章複習：每篇每天最多 5 個字（單字本不受限）
-const ALL_SCOPE = '__all__', PER_PASSAGE = 5, BOOK_TITLES = ['歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本','醫學術語本'];
+const ALL_SCOPE = '__all__', PER_PASSAGE = 5, BOOK_TITLES = ['歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本','醫學術語本','AWL 單字本'];
 // 每篇今天練了幾個字：存在進度裡，手機和電腦會同步
 const pcount = t => { const pc = loadPlan().pc; return pc?.date===today0() ? (pc.n?.[t] || 0) : 0; };
 function pcInc(t) { const p = loadPlan(); if (p.pc?.date!==today0()) p.pc = {date:today0(), n:{}}; p.pc.n[t] = (p.pc.n[t] || 0) + 1; savePlan(p); }

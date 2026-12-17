@@ -325,7 +325,7 @@ export default {
         // 舊版攤平時把「還沒開始學的字」也排進複習；清掉這些（沒作答過、沒加星、不在單字本），讓它們回到各篇文章裡再學
         const r = await db.prepare(`DELETE FROM reading_progress WHERE box=0
           AND NOT EXISTS (SELECT 1 FROM questions q JOIN attempts a ON a.id=q.id WHERE q.term=reading_progress.term)
-          AND NOT EXISTS (SELECT 1 FROM reading_words rw WHERE rw.exam=reading_progress.term AND (rw.star=1 OR rw.passage IN ('歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本','醫學術語本')))`).run();
+          AND NOT EXISTS (SELECT 1 FROM reading_words rw WHERE rw.exam=reading_progress.term AND (rw.star=1 OR rw.passage IN ('歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本','醫學術語本','AWL 單字本')))`).run();
         return json({removed:r.meta?.changes ?? 0});
       }
       if (request.method === 'POST' && url.pathname === '/api/reading/spread') {
@@ -350,7 +350,7 @@ export default {
         const {year, qno, line, term, meaning} = body;
         if (g ? !text(term,80) : (!Number.isInteger(year) || !Number.isInteger(qno))) return json({error:'資料格式有誤'},400);
         if (!text(line,600) || !text(term,80) || !text(meaning,200)) return json({error:'資料格式有誤'},400);
-        const P = g ? (['中高階單字本','片語單字本','短文生字本','醫學術語本'].includes(body.book) ? body.book : 'GRE 960 單字本') : '歷屆錯字本', id = g ? ({'中高階單字本':'mid-','片語單字本':'idm-','短文生字本':'st-','醫學術語本':'med-'}[P] || 'g960-')+term.toLowerCase() : 'ex-'+year+'-'+qno, now = Date.now();
+        const P = g ? (['中高階單字本','片語單字本','短文生字本','醫學術語本','AWL 單字本'].includes(body.book) ? body.book : 'GRE 960 單字本') : '歷屆錯字本', id = g ? ({'中高階單字本':'mid-','片語單字本':'idm-','短文生字本':'st-','醫學術語本':'med-','AWL 單字本':'awl-'}[P] || 'g960-')+term.toLowerCase() : 'ex-'+year+'-'+qno, now = Date.now();
         const had = await db.prepare('SELECT exam FROM reading_words WHERE sentence=? AND term=?').bind(id, term).first();
         if (had?.exam && !g) return json({already:true});
         await db.batch([
@@ -393,7 +393,7 @@ export default {
           db.prepare('SELECT term, meaning, source FROM words WHERE term=?').bind(word.exam),
           db.prepare('SELECT tier, years, positions FROM exam_meta WHERE term=?').bind(word.exam),
           db.prepare(`SELECT s.*, EXISTS(SELECT 1 FROM reading_words rw WHERE (lower(rw.term)=lower(s.term) OR lower(rw.exam)=lower(s.term))
-              AND rw.passage NOT IN ('歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本','醫學術語本')) AS seen
+              AND rw.passage NOT IN ('歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本','醫學術語本','AWL 單字本')) AS seen
             FROM synonyms s WHERE grp=(SELECT grp FROM synonyms WHERE term IN (?,?) LIMIT 1) ORDER BY term`).bind(word.exam, word.term),
           db.prepare(`SELECT DISTINCT o2.option AS option FROM exam_options o1 JOIN exam_options o2 ON o1.year=o2.year AND o1.qno=o2.qno
             WHERE o1.option IN (?1,?2) AND o2.option NOT IN (?1,?2)
@@ -623,8 +623,8 @@ async function cmuPractice(request,env,db,model){
       if(had){await db.prepare('UPDATE reading_progress SET box=0, due=min(due,?), updated=? WHERE term=?').bind(tmr,now,q.target).run();}
       else{
         const x=cmuExtra(),t=q.target,lt=t.toLowerCase();
-        const P=(x.g960||[]).includes(t)?'GRE 960 單字本':(x.mid||[]).includes(t)?'中高階單字本':'短文生字本';
-        const sid={'GRE 960 單字本':'g960-','中高階單字本':'mid-','短文生字本':'st-'}[P]+lt, mean=String(q.meaning||'').replace(/^（字庫無此字）$/,'')||'（見克漏字解析）';
+        const P=(x.g960||[]).includes(t)?'GRE 960 單字本':(x.mid||[]).includes(t)?'中高階單字本':(x.awl||[]).includes(t)?'AWL 單字本':'短文生字本';
+        const sid={'GRE 960 單字本':'g960-','中高階單字本':'mid-','AWL 單字本':'awl-','短文生字本':'st-'}[P]+lt, mean=String(q.meaning||'').replace(/^（字庫無此字）$/,'')||'（見克漏字解析）';
         await db.batch([
           db.prepare('INSERT OR IGNORE INTO reading_passages VALUES(?,?,?)').bind(P,9998,now),
           db.prepare('INSERT INTO reading_sentences VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET en=excluded.en, zh=excluded.zh').bind(sid,P,t.slice(0,1).toUpperCase(),0,now,t+'：'+mean,mean),
