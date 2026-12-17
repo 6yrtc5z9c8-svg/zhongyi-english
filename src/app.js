@@ -728,11 +728,12 @@ async function renderToday() {
       // 今天背的字明天才開始複習；按「我會」的字也抽幾個明天一起抽考
       const tmr = new Date(); tmr.setHours(24, 0, 0, 0);
       const kw = t.terms.filter(w => gq.known.includes(w) && look(w));
-      const spot = kw.sort(() => Math.random()-0.5).slice(0, Math.min(5, Math.ceil(kw.length/3)));
+      // 960：今天整組（含「我會」的）明天全部再考一次；其他單字本只抽幾個
+      const spot = key==='g960' ? kw : kw.sort(() => Math.random()-0.5).slice(0, Math.min(5, Math.ceil(kw.length/3)));
       let fresh = 0;
       for (const w of [...todo, ...spot]) { const r = look(w); await api('review/add', {book, term:r[0], meaning:r[1], line: (key==='med' ? '' : r[2]) || r[0]+'：'+r[1], due: tmr.getTime()}); if (todo.includes(w) && !gq.learned.includes(w)) { gq.learned.push(w); fresh++; } }
       gq.today = {...(gq.today||t), finished:true}; savePlan(q); await state(); renderToday();
-      toast('已把 '+todo.length+' 字加進複習，明天開始考'+(spot.length ? '；「我會」的字也抽 '+spot.length+' 個明天抽考' : '')); return '';
+      toast('已把 '+todo.length+' 字加進複習，明天開始考'+(spot.length ? (key==='g960' ? '；「我會」的 '+spot.length+' 字明天也一起考' : '；「我會」的字也抽 '+spot.length+' 個明天抽考') : '')); return '';
     }), !!t.finished);
     if (t.finished) fin.disabled = true;
     const per = el('select',{}, ...[10,15,25,35].map(n => new Option('每天 '+n+' 個新字', n)));
