@@ -23,7 +23,7 @@ function next(review){
  run('',{review,bank:el('bank').value,mode:el('mode').value},q=>{
   done=false;
   el('card').hidden=false;
-  el('tag').textContent=(review?'錯題重練 · ':'')+el('mode').querySelector('[value="'+q.mode+'"]').textContent;
+  el('tag').textContent=(review?'錯題重練 · ':'')+({pair:'固定搭配詞',context:'上下文辨析',logic:'轉折與邏輯',grammar:'文法結構'}[q.mode]||q.mode);
   el('sentence').textContent=q.sentence;
   el('choices').replaceChildren();
   el('result').textContent='';
@@ -35,7 +35,7 @@ function next(review){
    b.onclick=()=>run('/answer',{id:q.id,choice},a=>{
     done=true;
     for(const x of el('choices').children)x.className=x.value===a.answer?'yes':x.value===a.choice?'no':'';
-    el('result').textContent=[a.correct?'答對了':'正解為 '+a.answer,a.target+'　'+a.meaning,a.explanation].join('\n');
+    el('result').textContent=[a.correct?'答對了':'正解為 '+a.answer,a.target+'　'+a.meaning,a.explanation,a.toReview?'→ '+a.target+' 已排進明天的複習':''].filter(Boolean).join('\n');
     el('again').hidden=false;
     el('again').onclick=()=>next(review);
     el('result').scrollIntoView({block:'nearest'});
