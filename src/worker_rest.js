@@ -316,7 +316,9 @@ export default {
         // 唯讀：某單字本的字何時加入、目前盒數與到期日
         const b = url.searchParams.get('book') || 'GRE 960 單字本';
         const rows = (await db.prepare("SELECT rw.term, s.ord AS added, p.box, p.due, p.updated FROM reading_words rw JOIN reading_sentences s ON s.id=rw.sentence LEFT JOIN reading_progress p ON p.term=rw.exam WHERE rw.passage=? ORDER BY s.ord DESC LIMIT 400").bind(b).all()).results;
-        return json({n: rows.length, rows});
+        const syn = await db.prepare('SELECT count(*) AS n, count(DISTINCT grp) AS g FROM synonyms').first();
+        const synSample = (await db.prepare('SELECT grp, group_concat(term, \' / \') AS terms FROM synonyms GROUP BY grp ORDER BY random() LIMIT 8').all()).results;
+        return json({n: rows.length, rows, syn, synSample});
       }
       if (request.method === 'GET' && url.pathname === '/api/reading/diag') {
         // 檢查到期字的來源（唯讀）
