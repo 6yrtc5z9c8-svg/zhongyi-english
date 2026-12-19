@@ -384,7 +384,8 @@ export default {
       }
       if (request.method === 'POST' && url.pathname === '/api/lookup') { const {word, sentence} = await request.json(); if (!text(word,60)) return json({error:'單字格式有誤'},400); const r = await lookup(db, env, word, sentence); if (!r.error) r.notes = await contrastNotes(db, [r.term, word]); return json(r, r.error ? 404 : 200); }
       if (request.method === 'POST' && url.pathname === '/api/reading/question') {
-        const {passage, ahead} = await request.json();
+        const {passage, ahead, unread} = await request.json();
+        const unreadJson = JSON.stringify(Array.isArray(unread) ? unread.filter(t => typeof t==='string').slice(0,200) : []);
         if (!optional(passage,120)) return json({error:'篇章格式有誤'},400);
         const now = Date.now();
         const pick = (early, recent) => db.prepare(`SELECT rw.term, rw.pos, rw.meaning, rw.star, rw.exam, rw.sentence, s.passage, s.para, s.no, s.ord, s.en, s.zh,
@@ -393,9 +394,9 @@ export default {
           LEFT JOIN reading_progress p ON p.term=rw.exam
           WHERE rw.exam IS NOT NULL AND (?1 IS NULL OR rw.passage=?1) AND (?2 OR p.due<=?3 OR (p.due IS NULL AND ?1 IS NOT NULL))
             AND NOT EXISTS (SELECT 1 FROM questions q3 WHERE q3.term=rw.exam AND q3.created>?4)
-          ORDER BY CASE WHEN ?2 THEN coalesce(p.due,0) ELSE 0 END, (p.box=0) DESC, (p.term IS NULL) DESC,
+          ORDER BY CASE WHEN ?2 THEN coalesce(p.due,0) ELSE 0 END, (s.passage IN (SELECT value FROM json_each(?5))), (p.box=0) DESC, (p.term IS NULL) DESC,
             w.priority DESC, rw.star DESC, p.due, random() LIMIT 1`)
-          .bind(passage||null, early?1:0, now, recent).first();
+          .bind(passage||null, early?1:0, now, recent, unreadJson).first();
         const word = await pick(!!ahead, now-10*60000);
         if (!word) {
           const next = await db.prepare(`SELECT min(p.due) AS due, count(DISTINCT rw.exam) AS n FROM reading_words rw

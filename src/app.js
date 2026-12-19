@@ -487,6 +487,7 @@ function mergePlan(a, b) {
     if (gb.today?.date && (!ga.today?.date || gb.today.date>ga.today.date || (gb.today.date===ga.today.date && gb.today.finished))) out[K].today = gb.today;
   }
   out.later = {...(b.later||{}), ...(a.later||{})};
+  out.read = {...(b.read||{}), ...(a.read||{})};
   // 舊版「這篇先跳過」把文章標成完成（skip:1），清掉讓它們回到待讀
   for (const [t, d] of Object.entries(out.done)) if (d.skip===1) delete out.done[t];
   if (b.rev?.date && (!a.rev?.date || b.rev.date>a.rev.date)) out.rev = b.rev;
@@ -525,6 +526,11 @@ function rankOf(t) {
   if (t.startsWith('GRE')) return 200+n;
   return -1;
 }
+// 還沒讀過的文章：不排進「今天的兩篇」，複習時也不拿它的句子出題（預設最新匯入的幾篇算沒讀）
+const UNREAD_DEFAULT = /^(Passage 19|Passage 20|長文)/;
+function isRead(t) { const r = loadPlan().read || {}; return t in r ? !!r[t] : !UNREAD_DEFAULT.test(t); }
+function setRead(t, v) { const p = loadPlan(); (p.read ??= {})[t] = v ? 1 : 0; savePlan(p); }
+function unreadList() { return (info0?.passages || []).map(x => x.title).filter(t => !isRead(t) && rankOf(t)<0); }
 function planList() {
   return (info0?.passages || []).map(p => p.title).filter(t => rankOf(t)>=0).sort((a,b) => rankOf(a)-rankOf(b));
 }
@@ -627,7 +633,8 @@ async function renderToday() {
   // 1 今天的兩篇：複習歷屆文章裡的重要單字（輪流）
   const pkey = t => { const m = t.match(/^Passage (\d+)/); return m ? +m[1] : 50 + (info0.passages.find(x => x.title===t)?.ord || 0); };
   const BOOKS = ['歷屆錯字本','GRE 960 單字本','中高階單字本','片語單字本','短文生字本','醫學術語本','AWL 單字本'];
-  const exPass = info0.passages.map(x => x.title).filter(t => rankOf(t)<0 && !BOOKS.includes(t)).sort((a, b) => pkey(a) - pkey(b));
+  const allPass = info0.passages.map(x => x.title).filter(t => rankOf(t)<0 && !BOOKS.includes(t)).sort((a, b) => pkey(a) - pkey(b));
+  const exPass = allPass.filter(isRead), notRead = allPass.filter(t => !isRead(t));
   if (exPass.length) {
     p.rev ??= {i:0};
     if (p.rev.date!==today0()) { p.rev = {date:today0(), i:(p.rev.date ? (p.rev.i + 2) % exPass.length : p.rev.i||0), done:[]}; savePlan(p); }
@@ -636,7 +643,8 @@ async function renderToday() {
       const ok = p.rev.done.includes(t) && (pcount(t)>=PER_PASSAGE || !dueOf(t)), n = Math.min(dueOf(t), Math.max(0, PER_PASSAGE - pcount(t)));
       const go = ok ? el('span',{className:'muted', textContent:'今天完成'}) : btn('開始', () => { const q = loadPlan(); (q.rev ??= {done:[]}).done = [...new Set([...(q.rev.done||[]), t])]; savePlan(q); startReview(t); });
       const read = el('a',{href:'#', textContent:'看原文'}); read.onclick = e => { e.preventDefault(); openPassage(t); };
-      return el('div',{className:'trow'+(ok?' ok':'')}, el('span',{textContent:(ok?'✓ ':'')+shortTitle(t)}), el('small',{className:'muted'}, (n ? '今天練 '+n+' 字・' : '')+'練這篇的考題字・', read), go);
+      const nr = el('a',{href:'#', textContent:'還沒讀'}); nr.onclick = e => { e.preventDefault(); setRead(t, 0); renderToday(); };
+      return el('div',{className:'trow'+(ok?' ok':'')}, el('span',{textContent:(ok?'✓ ':'')+shortTitle(t)}), el('small',{className:'muted'}, (n ? '今天練 '+n+' 字・' : '')+'練這篇的考題字・', read, '・', nr), go);
     });
     // 第 0 步：先複習到期的字（每天上限，多的留到明天）
     { const doneAll = pcount(ALL_SCOPE), leftAll = Math.max(0, Math.min(info0.reading.due, cap - doneAll));
@@ -644,7 +652,8 @@ async function renderToday() {
         el('p',{className:'muted', textContent: leftAll ? '今天先複習 '+leftAll+' 字（每天上限 '+cap+'，已做 '+doneAll+'）。到期的有 '+info0.reading.due+' 個，超過上限的留到明天。' : '今天的複習做完了（'+doneAll+' 字）。'}),
         leftAll ? btn('開始複習', () => startReview('')) : '')); }
     nodes.push(card('第 1 步｜今天的兩篇：複習文章裡的重要單字'+(two.every(t => p.rev.done.includes(t) && (pcount(t)>=PER_PASSAGE || !dueOf(t))) ? ' ✓' : ''), ...rows,
-      el('p',{className:'muted', textContent:'每天輪兩篇歷屆閱讀文章（共 '+exPass.length+' 篇，約 '+Math.ceil(exPass.length/2)+' 天一輪），每篇只練 '+PER_PASSAGE+' 個對到考題的字。'})));
+      el('p',{className:'muted', textContent:'每天輪兩篇讀過的文章（共 '+exPass.length+' 篇，約 '+Math.ceil(exPass.length/2)+' 天一輪），每篇只練 '+PER_PASSAGE+' 個對到考題的字。'}),
+      notRead.length ? el('div',{className:'muted small'}, '還沒讀、先不複習：', ...notRead.flatMap((t, i) => { const b = el('a',{href:'#', textContent:shortTitle(t)+'（讀完了）'}); b.onclick = e => { e.preventDefault(); setRead(t, 1); renderToday(); }; return [i ? '、' : '', b]; })) : ''));
   }
   // 文法：每天 5 題（錯的 3 天後再出）
   if (extra0?.grammar?.items?.length) {
@@ -1327,7 +1336,7 @@ async function reading() {
       if (!revDone) { const from = revFrom || 'today'; revFrom = ''; $('reading').hidden = true; $('question').hidden = true; show(from); window.scrollTo(0,0); toast(shortTitle(passage)+'｜今天的 '+PER_PASSAGE+' 個字已經練完了'); return ''; }
       throw new Error('沒有到期');
     }
-    item = await api('reading/question',{passage:passage || null, ahead:aheadMode});
+    item = await api('reading/question',{passage:passage || null, ahead:aheadMode, unread: passage ? [] : unreadList()});
   }
   catch (error) {
     if (!/沒有到期/.test(error.message) || !revDone) throw error;
