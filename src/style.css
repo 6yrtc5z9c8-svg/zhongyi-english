@@ -187,3 +187,5 @@ button.qref.ok{border-color:#214e3d;color:#214e3d;background:#eef1e6}button.qref
 
 .qv{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.qv b{font-size:12px;color:#9A6E28;margin-right:2px}.qv span{font-size:14px;background:#eef3f8;border-radius:6px;padding:2px 7px;color:#33475b}.qv i{font-style:normal;font-weight:600;color:#1f3550}
 .nlink{color:#9A6E28;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+.cnote{font-size:.85em;color:var(--muted,#777);margin-top:.3em;line-height:1.5}

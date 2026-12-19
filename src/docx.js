@@ -30,7 +30,8 @@ export function parseVocab(line) {
 export function readReadingXml(xmlText) {
   const doc = new DOMParser().parseFromString(xmlText,'application/xml');
   const passages = [];
-  let current = null, paragraph = '', sentence = null;
+  let current = null, paragraph = '', sentence = null, inNotes = false;
+  const notes = [];
   const index = new Map();
   for (const p of [...doc.getElementsByTagNameNS(W,'p')]) {
     for (const m of text(p).matchAll(/(?:^|[^A-Za-z])([A-Z])\s+([^｜]+?)｜/g)) if (!index.has(m[2].trim())) index.set(m[2].trim(), m[1].charCodeAt(0)-64);
@@ -38,6 +39,8 @@ export function readReadingXml(xmlText) {
     const style = p.getElementsByTagNameNS(W,'pStyle')[0]?.getAttributeNS(W,'val') || '';
     const value = text(p);
     if (!value) continue;
+    if (/^Heading/.test(style)) inNotes = /^Heading/.test(style) && style!=='Heading1' && /^跨篇(近義|辨析)|易混淆複習/.test(value);
+    if (inNotes && !/^Heading/.test(style)) { if (/[A-Za-z]/.test(value) && /[一-鿿]/.test(value) && !notes.some(n=>n.note===value)) notes.push({note:value.slice(0,600), passage:(current||passages.at(-1))?.title||'閱讀統整'}); continue; }
     if (style==='Heading1') {
       sentence = null;
       paragraph = '';
@@ -49,6 +52,7 @@ export function readReadingXml(xmlText) {
     } else if (style==='Heading2') {
       paragraph = value.slice(0,120);
       sentence = null;
+
     } else if (style==='English') {
       const match = value.match(/^(\d+)\s+(.+)$/);
       if (!match) continue;
@@ -62,7 +66,9 @@ export function readReadingXml(xmlText) {
     }
   }
   for (const item of passages) item.no = index.get(item.title.split('｜')[0].trim()) || null;
-  return passages.filter(item=>item.sentences.length);
+  const out = passages.filter(item=>item.sentences.length);
+  out.notes = notes;
+  return out;
 }
 export async function readReading(file) {
   if (file.size>30_000_000) throw new Error('請選取 30 MB 以下的 Word 檔案');

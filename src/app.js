@@ -781,7 +781,7 @@ async function renderToday() {
               gl.replaceChildren(el('span',{lang:'en', textContent:r.term}), speakBtn('🔊', [{text:r.term}]), (r.pos?' '+r.pos:'')+'：'+r.meaning+' ');
               const add = el('button',{className:'secondary add', textContent:'＋ 加入複習'});
               add.onclick = async ev => { ev.stopPropagation(); add.disabled = true; try { const x = await api('review/add',{book:'短文生字本', term:r.term, meaning:r.meaning, line:sent.trim()}); add.textContent = x.already ? '已在複習範圍' : '已加入 ✓'; state(true); } catch (error) { add.textContent = error.message; } };
-              gl.append(add);
+              gl.append(add, ...noteEls(r));
             } catch (error) { gl.textContent = error.message; }
           };
           parts.push(pe, gl, el('p',{className:'stzh muted', hidden:true, textContent:para.zh}));
@@ -1197,9 +1197,10 @@ reader.onclick = async event => {
   g.textContent = word+'：查詢中…';
   try {
     const r = await api('lookup',{word, sentence:en});
-    if (seq===lookupSeq) { g.textContent = r.term+(r.pos?' '+r.pos:'')+'：'+r.meaning+(r.source==='AI'?'（AI 依句意）':''); addButton(g, r, reader.dataset.title, en); }
+    if (seq===lookupSeq) { g.textContent = r.term+(r.pos?' '+r.pos:'')+'：'+r.meaning+(r.source==='AI'?'（AI 依句意）':''); addButton(g, r, reader.dataset.title, en); g.append(...noteEls(r)); }
   } catch (error) { if (seq===lookupSeq) g.textContent = word+'：'+error.message; }
 };
+const noteEls = r => (r?.notes||[]).map(n => el('div',{className:'cnote', textContent:'辨析｜'+n}));
 // GRE 960 易混字組：今天的字有出現在哪幾組，就列出來；也可以看全部
 function confusablesBox(terms) {
   const C = extra0?.confusables || []; if (!C.length) return '';
@@ -1307,7 +1308,7 @@ document.querySelector('#reading .context').onclick = async event => {
   const sent = inTarget ? (curItem?.stage===3 || !curItem?.en ? (curItem?.sentence||'').replace('____', curItem?.term||'') : curItem.en) : line?.textContent || '';
   try {
     const r = await api('lookup',{word, sentence:sent});
-    if (seq===lookupSeq) { gloss.textContent = r.term+(r.pos?' '+r.pos:'')+'：'+r.meaning+(r.source==='AI'?'（AI 依句意）':''); if (!(inTarget && curItem?.stage===3)) addButton(gloss, r, curPassage, sent); }
+    if (seq===lookupSeq) { gloss.textContent = r.term+(r.pos?' '+r.pos:'')+'：'+r.meaning+(r.source==='AI'?'（AI 依句意）':''); if (!(inTarget && curItem?.stage===3)) addButton(gloss, r, curPassage, sent); gloss.append(...noteEls(r)); }
   } catch (error) { if (seq===lookupSeq) gloss.textContent = word+'：'+error.message; }
 };
 let revDone = 0, revRight = 0, revScope = '';
@@ -1428,10 +1429,12 @@ $('importDocx').onclick = () => run(async () => {
     $('status').textContent = '正在匯入第 '+(ord+1)+' / '+passages.length+' 篇：'+passage.title;
     sentences += (await api('reading/import',{title:passage.title, ord:passage.no ? passage.no-1 : ord, sentences:passage.sentences})).sentences;
   }
+  const notes = passages.notes || [];
+  for (let i=0;i<notes.length;i+=100) await api('contrasts', notes.slice(i,i+100));
   $('status').textContent = '正在比對中國醫考題字…';
   const {exam} = await api('reading/rematch',{});
   await state(); await loadBank(true);
-  return '已匯入 '+passages.length+' 篇、'+sentences+' 句；對到 '+exam+' 個中國醫考題字';
+  return '已匯入 '+passages.length+' 篇、'+sentences+' 句'+(notes.length?'、'+notes.length+' 條近義／易混辨析':'')+'；對到 '+exam+' 個中國醫考題字';
 });
 $('importExtra').onclick = () => run(async () => {
   const data = await (await fetch('/extra.json')).json();
